@@ -5,14 +5,39 @@ import {
   MapPin,
   FileCheck,
   CheckCircle2,
+  Trash2,
+  AlertTriangle,
 } from 'lucide-react';
+import { useTransaction } from '../../context/TransactionContext';
+import { apiClient } from '../../lib/api';
 
 export const AccountView: React.FC = () => {
+  const { currentUser, logoutUser } = useTransaction();
   const [kraPin, setKraPin] = useState('P051892401M');
   const [idNumber] = useState('28491029');
   const [deliveryHub, setDeliveryHub] = useState('Nairobi (Kilimani AutoBid Hub)');
   const [mpesaNumber, setMpesaNumber] = useState('+254 712 345 678');
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteConfirmed, setDeleteConfirmed] = useState(false);
+
+  const handleDeleteAccount = async () => {
+    if (!deleteConfirmed) {
+      setDeleteConfirmed(true);
+      return;
+    }
+
+    try {
+      setIsDeleting(true);
+      await apiClient.delete('/users/me');
+      alert('Your account and personal data have been permanently deleted in accordance with the Kenya Data Protection Act 2019.');
+      logoutUser();
+    } catch (err: any) {
+      alert(`Deletion request error: ${err.response?.data?.message || err.message}`);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -201,6 +226,56 @@ export const AccountView: React.FC = () => {
         </div>
 
       </form>
+
+      {/* Account Deletion & Right to Erasure (Google Play & Kenya DPA 2019 Section 40) */}
+      <div className="rounded-2xl bg-white border border-red-200/90 p-5 sm:p-6 space-y-4 shadow-xs">
+        <div className="flex items-center gap-2 text-sm font-bold text-red-950 uppercase tracking-wider">
+          <Trash2 className="w-4 h-4 text-red-600" />
+          <span>Account &amp; Data Erasure (Privacy Compliance)</span>
+        </div>
+
+        <p className="text-xs text-slate-600 leading-relaxed">
+          Under Section 40 of the Kenya Data Protection Act 2019 and Google Play Store policies, you may request permanent erasure of your user profile, phone number, credentials, and uploaded documents.
+        </p>
+
+        {deleteConfirmed ? (
+          <div className="p-4 bg-red-50 rounded-xl border border-red-300 space-y-3">
+            <div className="flex items-center gap-2 text-red-800 text-xs font-bold">
+              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+              <span>Are you absolutely sure? This action is permanent and irreversible.</span>
+            </div>
+            <p className="text-[11px] text-red-700">
+              Your profile, KYC tokens, and identity records will be permanently erased immediately.
+            </p>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleDeleteAccount}
+                disabled={isDeleting}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition-colors shadow-xs"
+              >
+                {isDeleting ? 'Erasing Data...' : 'Yes, Permanently Delete My Account'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmed(false)}
+                className="px-3 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-50 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setDeleteConfirmed(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold transition-colors"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete Account &amp; Personal Data</span>
+          </button>
+        )}
+      </div>
     </div>
   );
 };

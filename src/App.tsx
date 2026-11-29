@@ -13,7 +13,8 @@ import { ExporterDashboard } from './components/roles/ExporterDashboard';
 import { ShippingAgentDashboard } from './components/roles/ShippingAgentDashboard';
 import { ClearingAgentDashboard } from './components/roles/ClearingAgentDashboard';
 import { AutoBidTeamDashboard } from './components/roles/AutoBidTeamDashboard';
-import { ShieldAlert, Lock, ArrowLeft } from 'lucide-react';
+import { PrivacyPolicyView } from './components/common/PrivacyPolicyView';
+import { ShieldAlert, Lock, ArrowLeft, Shield } from 'lucide-react';
 
 const AccessDeniedView: React.FC<{ requiredRole: string; onReturn: () => void }> = ({
   requiredRole,
@@ -49,9 +50,16 @@ const AccessDeniedView: React.FC<{ requiredRole: string; onReturn: () => void }>
 
 const MainLayout: React.FC = () => {
   const { role, customerTab, selectedVehicleId, closeVehicleDetail, currentUser, setRole } = useTransaction();
+  const [showPrivacy, setShowPrivacy] = React.useState<boolean>(() => {
+    return window.location.search.includes('view=privacy') || window.location.pathname.includes('privacy');
+  });
 
   // Render view corresponding to selected role and tab with strict RBAC checking
   const renderContent = () => {
+    if (showPrivacy) {
+      return <PrivacyPolicyView onBack={() => setShowPrivacy(false)} />;
+    }
+
     // 1. Exporter Desk
     if (role === 'exporter') {
       if (currentUser?.role === 'EXPORTER' || currentUser?.role === 'ADMIN') {
@@ -143,7 +151,13 @@ const MainLayout: React.FC = () => {
             <span>·</span>
             <span>KRA & NTSA Integrated</span>
             <span>·</span>
-            <span>USS & TAA Auction Floors</span>
+            <button
+              onClick={() => setShowPrivacy(true)}
+              className="text-slate-300 hover:text-white underline cursor-pointer flex items-center gap-1 font-semibold"
+            >
+              <Shield className="w-3.5 h-3.5 text-[#1677FF]" />
+              <span>Privacy Policy &amp; Data Rights</span>
+            </button>
           </div>
         </div>
       </footer>
