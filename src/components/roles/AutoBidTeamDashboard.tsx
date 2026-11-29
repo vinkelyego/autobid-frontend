@@ -1,0 +1,358 @@
+import React, { useState } from 'react';
+import { useTransaction } from '../../context/TransactionContext';
+import { DocumentViewerModal } from '../common/DocumentViewerModal';
+import { EvidenceDocument } from '../../types';
+import {
+  ShieldAlert,
+  CheckCircle2,
+  FileText,
+  AlertTriangle,
+  History,
+  Lock,
+} from 'lucide-react';
+
+export const AutoBidTeamDashboard: React.FC = () => {
+  const {
+    transactions,
+    activeTransaction,
+    setActiveTransactionId,
+    auditLogs,
+    verifyEvidence,
+  } = useTransaction();
+
+  const [activeTab, setActiveTab] = useState<'evidence' | 'transactions' | 'exceptions' | 'audit'>('evidence');
+  const [selectedDoc, setSelectedDoc] = useState<EvidenceDocument | null>(null);
+
+  // Filter evidence documents awaiting verification
+  const allDocuments = transactions.flatMap((tx) => tx.evidenceDocuments);
+  const pendingEvidence = allDocuments.filter((doc) => doc.verificationStatus === 'awaiting_verification');
+  const verifiedEvidence = allDocuments.filter((doc) => doc.verificationStatus === 'verified');
+
+  return (
+    <div className="space-y-6">
+      
+      {/* Top Banner (Deep Navy Authority) */}
+      <div className="rounded-2xl bg-[#0B1220] p-6 text-white border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-bold text-[#0F9D8A] uppercase tracking-widest">
+            <Lock className="w-3.5 h-3.5" />
+            AutoBid Central Operations & Verifier Terminal
+          </div>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-white mt-1">
+            Authoritative Evidence Verification & Escrow Release
+          </h1>
+          <p className="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
+            Rule 21 Integrity: No payment release occurs without verified document evidence. Inspect exporter, shipping line and KRA customs filings to authorize milestone releases.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="p-3 bg-white/10 rounded-xl border border-white/20 text-xs text-right">
+            <span className="text-slate-300 block text-[10px]">Pending Verifications</span>
+            <span className="text-base font-bold text-[#F59E0B] font-mono">
+              {pendingEvidence.length} Action{pendingEvidence.length !== 1 ? 's' : ''}
+            </span>
+          </div>
+          <div className="p-3 bg-white/10 rounded-xl border border-white/20 text-xs text-right">
+            <span className="text-slate-300 block text-[10px]">Audit Trail Entries</span>
+            <span className="text-base font-bold text-[#0F9D8A] font-mono">
+              {auditLogs.length} Events
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Sub Tabs */}
+      <div className="flex items-center gap-2 border-b border-slate-200 pb-2 text-xs">
+        {[
+          { id: 'evidence', label: 'Evidence Queue', count: pendingEvidence.length, badge: pendingEvidence.length > 0 },
+          { id: 'transactions', label: 'All Transactions', count: transactions.length },
+          { id: 'exceptions', label: 'Exceptions & Stalling', count: 1 },
+          { id: 'audit', label: 'Full Audit Trail', count: auditLogs.length },
+        ].map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition-colors whitespace-nowrap ${
+                isActive
+                  ? 'bg-[#0F9D8A] text-white shadow-xs font-bold'
+                  : 'text-slate-600 hover:text-[#0B1220] hover:bg-slate-100'
+              }`}
+            >
+              <span>{tab.label}</span>
+              {tab.badge && (
+                <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
+              )}
+              {tab.count !== undefined && (
+                <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono ${isActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'}`}>
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 1. EVIDENCE VERIFICATION QUEUE (Section 21 & 22) */}
+      {activeTab === 'evidence' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-[#0B1220] flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#0F9D8A]" />
+                Pending Verification Queue ({pendingEvidence.length})
+              </h2>
+              <p className="text-xs text-[#374151]">
+                Authorizing these evidence records unlocks milestone releases in the payment ledger.
+              </p>
+            </div>
+          </div>
+
+          {pendingEvidence.length === 0 ? (
+            <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 shadow-xs space-y-2">
+              <CheckCircle2 className="w-8 h-8 text-[#16A34A] mx-auto" />
+              <h4 className="text-sm font-bold text-[#0B1220]">All Submitted Evidence Has Been Verified</h4>
+              <p className="text-xs text-slate-500">
+                No documents are currently awaiting compliance review.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {pendingEvidence.map((doc) => (
+                <div
+                  key={doc.id}
+                  className="p-5 rounded-2xl bg-white border border-[#F59E0B]/40 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="p-2.5 rounded-xl bg-[#FEF3C7] text-[#B45309] shrink-0">
+                      <FileText className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#FEF3C7] text-[#B45309]">
+                          Awaiting AutoBid Verification
+                        </span>
+                        <span className="text-slate-300">·</span>
+                        <span className="text-xs font-mono text-slate-500 font-semibold">{doc.transactionId}</span>
+                      </div>
+                      <h3 className="text-sm font-bold text-[#0B1220] mt-1">{doc.documentType}</h3>
+                      <p className="text-xs text-[#374151] mt-0.5">
+                        File: <span className="font-mono text-slate-500">{doc.fileName}</span> · Uploaded by{' '}
+                        <strong className="text-[#0B1220]">{doc.uploaderName}</strong> ({doc.responsibleParty.replace('_', ' ')})
+                      </p>
+                      {doc.notes && (
+                        <p className="text-[11px] text-slate-500 mt-1 italic">"{doc.notes}"</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => setSelectedDoc(doc)}
+                      className="px-3.5 py-2 bg-[#F3F7F7] hover:bg-slate-200 text-[#0B1220] text-xs font-bold rounded-xl border border-slate-200 transition-colors"
+                    >
+                      Inspect Document
+                    </button>
+                    <button
+                      onClick={() => verifyEvidence(doc.id, true)}
+                      className="px-4 py-2 bg-[#16A34A] hover:bg-[#15803d] text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 shadow-xs"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Verify & Release Milestone</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Recently Verified Records */}
+          <div className="pt-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+              Recently Verified Evidence Records ({verifiedEvidence.length})
+            </h3>
+            <div className="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100 text-xs shadow-xs overflow-hidden">
+              {verifiedEvidence.map((doc) => (
+                <div key={doc.id} className="p-3.5 flex items-center justify-between hover:bg-slate-50/60 transition-colors">
+                  <div className="flex items-center gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
+                    <div>
+                      <div className="font-bold text-[#0B1220]">{doc.documentType}</div>
+                      <div className="text-[11px] text-slate-500 font-mono">
+                        {doc.transactionId} · Verified by {doc.verifierName} on {doc.verifiedAt}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setSelectedDoc(doc)}
+                    className="text-[#0F9D8A] hover:underline text-xs font-semibold"
+                  >
+                    View Record →
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. TRANSACTIONS OVERVIEW */}
+      {activeTab === 'transactions' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-[#0B1220]">Active Vehicle Consignments</h2>
+            <span className="text-xs text-slate-500 font-mono">Multi-Party Pipeline</span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {transactions.map((t) => (
+              <div
+                key={t.id}
+                className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4"
+              >
+                <div className="flex items-start justify-between">
+                  <div>
+                    <span className="text-xs font-mono font-bold text-[#0F9D8A]">{t.id}</span>
+                    <h3 className="text-base font-bold text-[#0B1220] mt-0.5">
+                      {t.vehicle.year} {t.vehicle.make} {t.vehicle.model}
+                    </h3>
+                    <div className="text-xs text-[#374151]">
+                      Customer: {t.customerName} ({t.customerPhone})
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-xl bg-[#E6F5F2] border border-[#0F9D8A]/20 text-xs font-mono font-bold text-[#0F9D8A]">
+                    {t.status.replace(/_/g, ' ')}
+                  </span>
+                </div>
+
+                <div className="p-3.5 bg-[#F3F7F7] rounded-xl border border-slate-200 text-xs space-y-1.5">
+                  <div className="flex justify-between text-[#374151]">
+                    <span>Active Responsible Party:</span>
+                    <span className="font-semibold text-[#0B1220] capitalize">{t.activeResponsibleParty.replace('_', ' ')}</span>
+                  </div>
+                  <div className="flex justify-between text-[#374151]">
+                    <span>Total Landed Escrow:</span>
+                    <span className="font-mono font-bold text-[#0B1220]">
+                      KES {t.totalAgreedLandedCostKes.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[#374151]">
+                    <span>Verified Documents:</span>
+                    <span className="text-[#16A34A] font-semibold">{t.evidenceDocuments.length} Verified ✓</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setActiveTransactionId(t.id)}
+                    className="flex-1 py-2.5 bg-[#0F9D8A] hover:bg-[#0C7F6F] text-white text-xs font-bold rounded-xl transition-colors shadow-xs"
+                  >
+                    Select as Active Consignment
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 3. EXCEPTIONS & STALLING (Section 50) */}
+      {activeTab === 'exceptions' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-[#0B1220] flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-[#F59E0B]" />
+                Section 50: Exception Handling & Stalling Management
+              </h2>
+              <p className="text-xs text-slate-500">
+                Track bottlenecks, duty discrepancies, shipping delays and document compliance stalls.
+              </p>
+            </div>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-white border border-[#F59E0B]/40 shadow-xs space-y-3">
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#FEF3C7] text-[#B45309]">
+                  ACTION REQUIRED · KRA CLEARANCE
+                </span>
+                <span className="text-xs font-mono text-slate-500 font-semibold">TX-2026-9044</span>
+              </div>
+              <span className="text-xs text-[#B45309] font-mono font-bold">Deadline: Tomorrow 16:00 EAT</span>
+            </div>
+
+            <h3 className="text-sm font-bold text-[#0B1220]">
+              2023 Prado TX: Customs Assessment Duty Payment Settlement
+            </h3>
+            <p className="text-xs text-[#374151] leading-relaxed">
+              Status: <strong className="text-[#0B1220]">Awaiting Customer Confirmation</strong> → Responsible Party: <strong className="text-[#0B1220]">Customer (Vin Kelyego) & Clearing Agent</strong> → Required Action: Settle assessed statutory duty receipt in Simba/iCMS to release port gate pass.
+            </p>
+
+            <div className="pt-2 flex items-center justify-between border-t border-slate-100 text-xs">
+              <span className="text-slate-500">Stalled duration: 4 hours (Threshold: 48h before auto-escalation)</span>
+              <button
+                onClick={() => setActiveTransactionId('TX-2026-9044')}
+                className="text-[#0F9D8A] hover:underline font-bold"
+              >
+                Inspect Prado TX Consignment →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4. FULL AUDIT TRAIL (Section 61) */}
+      {activeTab === 'audit' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-[#0B1220] flex items-center gap-2">
+                <History className="w-4 h-4 text-[#0F9D8A]" />
+                Section 61: Cryptographic Transaction Audit Trail
+              </h2>
+              <p className="text-xs text-slate-500">
+                Immutable record of every status transition, document verification, and escrow payment authorization.
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100 text-xs shadow-xs overflow-hidden">
+            {auditLogs.map((log) => (
+              <div key={log.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 transition-colors">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.2 rounded text-[10px] font-bold bg-[#F3F7F7] border border-slate-200 text-[#0B1220] capitalize">
+                      {log.role.replace('_', ' ')}
+                    </span>
+                    <span className="font-semibold text-[#0B1220]">{log.user}</span>
+                    <span className="text-slate-300">·</span>
+                    <span className="text-slate-400 font-mono text-[11px]">{log.timestamp}</span>
+                  </div>
+                  <h4 className="text-xs font-bold text-[#0B1220] mt-1">{log.action}</h4>
+                  <p className="text-[11px] text-[#374151] mt-0.5">{log.details}</p>
+                </div>
+
+                <div className="text-left sm:text-right shrink-0">
+                  <span className="text-[10px] font-mono text-slate-400 block">Transaction: {log.transactionId}</span>
+                  <span className="text-[10px] font-mono text-[#0F9D8A] font-semibold">Ledger Hash: #{log.id.slice(-8)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Document Viewer Modal */}
+      {selectedDoc && (
+        <DocumentViewerModal
+          document={selectedDoc}
+          onClose={() => setSelectedDoc(null)}
+        />
+      )}
+
+    </div>
+  );
+};
