@@ -29,12 +29,15 @@ import {
 import {
   BackendUser,
   UpdateProfilePayload,
+  SubmitKycPayload,
+  KycDocumentMeta,
   getStoredUser,
   getStoredToken,
   login as apiLogin,
   logout as apiLogout,
   fetchProfile as apiFetchProfile,
   updateProfile as apiUpdateProfile,
+  submitKycPacket as apiSubmitKycPacket,
   mapBackendRoleToFrontend,
 } from '../lib/auth';
 import { apiClient } from '../lib/api';
@@ -52,6 +55,7 @@ interface TransactionContextType {
   logoutUser: () => void;
   refreshUserProfile: () => Promise<void>;
   updateUserProfile: (payload: UpdateProfilePayload) => Promise<BackendUser>;
+  submitUserKyc: (payload: SubmitKycPayload) => Promise<{ user: BackendUser; documents: KycDocumentMeta[] }>;
   
   // Data
   vehicles: Vehicle[];
@@ -186,6 +190,16 @@ export const TransactionProvider: React.FC<{ children: ReactNode }> = ({ childre
     const updated = await apiUpdateProfile(payload);
     setCurrentUser(updated);
     return updated;
+  };
+
+  const submitUserKyc = async (
+    payload: SubmitKycPayload
+  ): Promise<{ user: BackendUser; documents: KycDocumentMeta[] }> => {
+    const result = await apiSubmitKycPacket(payload);
+    if (result?.user) {
+      setCurrentUser(result.user);
+    }
+    return result;
   };
 
   // Sync authenticated profile from backend on initial mount
@@ -1093,6 +1107,7 @@ export const TransactionProvider: React.FC<{ children: ReactNode }> = ({ childre
         logoutUser,
         refreshUserProfile,
         updateUserProfile,
+        submitUserKyc,
         role,
         setRole,
         customerTab,
