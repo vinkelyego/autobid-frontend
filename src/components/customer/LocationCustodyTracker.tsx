@@ -28,6 +28,7 @@ export const LocationCustodyTracker: React.FC<LocationCustodyTrackerProps> = ({ 
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [showLogMovementModal, setShowLogMovementModal] = useState(false);
 
+  const canLogMovement = role === 'shipping_agent' || role === 'autobid_team';
   const loc = transaction.currentPhysicalLocation;
   const history = transaction.locationHistory || [];
 
@@ -289,13 +290,13 @@ export const LocationCustodyTracker: React.FC<LocationCustodyTrackerProps> = ({ 
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Operator Quick Log Action for Testing & Multi-Role Handoff */}
-            {(role !== 'customer' || true) && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {/* Vessel/Movement Logging strictly restricted to Shipper (shipping_agent) & Admin */}
+            {canLogMovement && (
               <button
                 onClick={() => setShowLogMovementModal(true)}
                 className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-600 transition-colors flex items-center gap-1.5"
-                title="Log a new confirmed physical movement or custodian transfer"
+                title="Log a new confirmed vessel movement or custodian transfer"
               >
                 <PlusCircle className="w-3.5 h-3.5 text-[#00A6A6]" />
                 <span>Log Movement</span>
@@ -322,15 +323,17 @@ export const LocationCustodyTracker: React.FC<LocationCustodyTrackerProps> = ({ 
         <LocationHistoryModal
           transaction={transaction}
           onClose={() => setShowHistoryModal(false)}
+          canLogMovement={canLogMovement}
           onOpenLogMovement={() => {
+            if (!canLogMovement) return;
             setShowHistoryModal(false);
             setShowLogMovementModal(true);
           }}
         />
       )}
 
-      {/* Log New Movement / Custody Handoff Modal */}
-      {showLogMovementModal && (
+      {/* Log New Movement / Custody Handoff Modal (Shipper & Admin only) */}
+      {showLogMovementModal && canLogMovement && (
         <LogMovementModal
           transaction={transaction}
           onClose={() => setShowLogMovementModal(false)}

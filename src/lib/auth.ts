@@ -5,10 +5,21 @@ export interface BackendUser {
   id: string;
   phone: string;
   fullName: string;
+  nationalId?: string;
+  address?: string;
+  deliveryHub?: string;
   kraPin?: string;
   kycApproved: boolean;
   role: 'CUSTOMER' | 'EXPORTER' | 'SHIPPING_PARTNER' | 'CLEARING_AGENT' | 'ADMIN' | 'USER';
   createdAt?: string;
+}
+
+export interface UpdateProfilePayload {
+  fullName?: string;
+  phone?: string;
+  nationalId?: string;
+  address?: string;
+  deliveryHub?: string;
 }
 
 export interface LoginResponse {
@@ -106,4 +117,26 @@ export function getStoredUser(): BackendUser | null {
  */
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_STORAGE_KEY);
+}
+
+/**
+ * Fetches latest user profile from GET /users/me and updates local cache
+ */
+export async function fetchProfile(): Promise<BackendUser> {
+  const response = await apiClient.get<BackendUser>('/users/me');
+  if (response.data) {
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(response.data));
+  }
+  return response.data;
+}
+
+/**
+ * Updates user KYC & contact profile via PATCH /users/profile
+ */
+export async function updateProfile(payload: UpdateProfilePayload): Promise<BackendUser> {
+  const response = await apiClient.patch<BackendUser>('/users/profile', payload);
+  if (response.data) {
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(response.data));
+  }
+  return response.data;
 }

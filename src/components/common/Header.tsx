@@ -16,8 +16,10 @@ import {
   ExternalLink,
   LogIn,
   LogOut,
+  HelpCircle,
 } from 'lucide-react';
 import { LoginModal } from './LoginModal';
+import { HowItWorksGuide } from './HowItWorksGuide';
 
 export const Header: React.FC = () => {
   const {
@@ -39,6 +41,7 @@ export const Header: React.FC = () => {
   const [showNotificationDrawer, setShowNotificationDrawer] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showHelpModal, setShowHelpModal] = useState(false);
 
   const roleLabels: Record<Role, { title: string; color: string; desc: string }> = {
     customer: {
@@ -77,8 +80,8 @@ export const Header: React.FC = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#0B1F33] border-b border-[#1E293B] px-4 sm:px-6 lg:px-8 py-2.5 text-white shadow-md font-sans">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-40 bg-[#0B1F33] border-b border-[#1E293B] px-2.5 sm:px-6 lg:px-8 py-2.5 text-white shadow-md font-sans">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
           
           {/* Zone 1: AutoBid Brand Logo Lockup */}
           <div className="flex items-center gap-2">
@@ -153,8 +156,16 @@ export const Header: React.FC = () => {
             </div>
           )}
 
-          {/* Zone 3: Role Switcher & Notification Bell */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Zone 3: Role Switcher, Quick Help & Notification Bell */}
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <button
+              onClick={() => setShowHelpModal(true)}
+              className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+              aria-label="How to use AutoBid"
+              title="How to use AutoBid"
+            >
+              <HelpCircle className="w-4 h-4 sm:w-5 sm:h-5 text-[#00A6A6]" />
+            </button>
             {/* Multi-Role Switcher - STRICTLY restricted to verified ADMIN */}
             {currentUser?.role === 'ADMIN' ? (
               <div className="relative">
@@ -175,7 +186,7 @@ export const Header: React.FC = () => {
                       className="fixed inset-0 z-40"
                       onClick={() => setShowRoleMenu(false)}
                     />
-                    <div className="absolute right-0 mt-2 w-72 bg-white text-[#0B1220] border border-slate-200 rounded-xl shadow-2xl py-2 z-50 divide-y divide-slate-100">
+                    <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white text-[#0B1220] border border-slate-200 rounded-xl shadow-2xl py-2 z-50 divide-y divide-slate-100">
                       <div className="px-3.5 py-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
                         <span>Admin Role Inspector</span>
                         <span className="text-[10px] text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded font-mono">RBAC Root</span>
@@ -264,7 +275,7 @@ export const Header: React.FC = () => {
                     className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs"
                     onClick={() => setShowNotificationDrawer(false)}
                   />
-                  <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white text-[#0B1220] border border-slate-200 rounded-xl shadow-2xl z-50 overflow-hidden">
+                  <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] bg-white text-[#0B1220] border border-slate-200 rounded-xl shadow-2xl z-50 overflow-hidden">
                     <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-[#0B1220] text-white">
                       <div className="flex items-center gap-2">
                         <Bell className="w-4 h-4 text-slate-200" />
@@ -460,6 +471,24 @@ export const Header: React.FC = () => {
 
       {/* Login Modal */}
       <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} />
+
+      {/* How It Works Help Modal */}
+      {showHelpModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-xs">
+          <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <span className="text-sm font-extrabold text-[#0B1F33]">AutoBid Quick User Guide</span>
+              <button
+                onClick={() => setShowHelpModal(false)}
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <HowItWorksGuide compact onDismiss={() => setShowHelpModal(false)} />
+          </div>
+        </div>
+      )}
     </>
   );
 };

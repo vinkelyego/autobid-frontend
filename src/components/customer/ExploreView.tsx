@@ -3,6 +3,7 @@ import { useTransaction } from '../../context/TransactionContext';
 import { Vehicle } from '../../types';
 import { KRACalculatorModal } from '../common/KRACalculatorModal';
 import { AutoBidBrandBanner } from '../common/AutoBidBrandBanner';
+import { HowItWorksGuide } from '../common/HowItWorksGuide';
 import {
   Search,
   Heart,
@@ -33,6 +34,14 @@ export const ExploreView: React.FC = () => {
   const [selectedMake, setSelectedMake] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [showCalculator, setShowCalculator] = useState(false);
+  const [showGuide, setShowGuide] = useState<boolean>(() => {
+    return localStorage.getItem('autobid_hide_guide') !== 'true';
+  });
+
+  const handleDismissGuide = () => {
+    setShowGuide(false);
+    localStorage.setItem('autobid_hide_guide', 'true');
+  };
 
   const watchedVehicles = vehicles.filter((v) => v.isWatched);
 
@@ -62,8 +71,11 @@ export const ExploreView: React.FC = () => {
       {/* PART 1: The AutoBid Section Beneath the Header (AutoBidBrandBanner) */}
       <AutoBidBrandBanner />
 
+      {/* Dismissible Quick User Instructions */}
+      {showGuide && <HowItWorksGuide onDismiss={handleDismissGuide} />}
+
       {/* PART 2: The "Welcome to AutoBid Kenya" Hero Section */}
-      <div className="bg-[#0B1F33] text-white rounded-2xl p-6 sm:p-8 border border-slate-800 shadow-xl relative overflow-hidden">
+      <div className="bg-[#0B1F33] text-white rounded-2xl p-4 sm:p-8 border border-slate-800 shadow-xl relative overflow-hidden">
         <div className="relative z-10 max-w-2xl">
           {/* Eyebrow Trust Badge */}
           <div className="inline-flex items-center gap-2 text-xs text-[#00A6A6] font-semibold tracking-wide uppercase mb-3">
@@ -108,7 +120,7 @@ export const ExploreView: React.FC = () => {
       </div>
 
       {/* Hero Search & Discovery Bar */}
-      <div id="search-inventory-section" className="rounded-2xl bg-white p-5 sm:p-7 border border-slate-200/80 shadow-xs space-y-5">
+      <div id="search-inventory-section" className="rounded-2xl bg-white p-3.5 sm:p-7 border border-slate-200/80 shadow-xs space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold text-[#00A6A6] uppercase tracking-widest">

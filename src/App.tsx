@@ -116,13 +116,13 @@ const MainLayout: React.FC = () => {
 
   return (
     <div
-      className="min-h-screen flex flex-col font-sans bg-[#F7F9FC] text-[#0B1F33] selection:bg-[#00A6A6]/20 selection:text-[#00A6A6] transition-colors duration-200"
+      className="min-h-screen flex flex-col font-sans bg-[#F7F9FC] text-[#0B1F33] selection:bg-[#00A6A6]/20 selection:text-[#00A6A6] transition-colors duration-200 overflow-x-hidden"
     >
       {/* Global Header */}
       <Header />
 
       {/* Main Content Viewport */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-12">
+      <main className="flex-1 max-w-7xl w-full min-w-0 mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 md:pb-12">
         {renderContent()}
       </main>
 

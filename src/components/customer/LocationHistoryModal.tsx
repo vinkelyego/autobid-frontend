@@ -27,12 +27,14 @@ import {
 interface LocationHistoryModalProps {
   transaction: VehicleTransaction;
   onClose: () => void;
+  canLogMovement?: boolean;
   onOpenLogMovement: () => void;
 }
 
 export const LocationHistoryModal: React.FC<LocationHistoryModalProps> = ({
   transaction,
   onClose,
+  canLogMovement = false,
   onOpenLogMovement,
 }) => {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(
@@ -125,14 +127,16 @@ export const LocationHistoryModal: React.FC<LocationHistoryModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onOpenLogMovement}
-              className="px-3 py-1.5 rounded-lg bg-[#1677FF] hover:bg-[#125ecc] text-white text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs"
-            >
-              <PlusCircle className="w-3.5 h-3.5" />
-              <span>Log Movement</span>
-            </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {canLogMovement && (
+              <button
+                onClick={onOpenLogMovement}
+                className="px-3 py-1.5 rounded-lg bg-[#1677FF] hover:bg-[#125ecc] text-white text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>Log Movement</span>
+              </button>
+            )}
             <button
               onClick={onClose}
               className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"

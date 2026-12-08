@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTransaction } from '../../context/TransactionContext';
 import { EvidenceUploadModal } from '../common/EvidenceUploadModal';
 import { DocumentViewerModal } from '../common/DocumentViewerModal';
+import { LocationCustodyTracker } from '../customer/LocationCustodyTracker';
 import { EvidenceDocument } from '../../types';
 import {
   Anchor,
@@ -22,31 +23,42 @@ export const ShippingAgentDashboard: React.FC = () => {
     <div className="space-y-6">
       
       {/* Top Banner (Deep Navy Authority) */}
-      <div className="rounded-2xl bg-[#0B1220] p-6 text-white border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-bold text-[#0F9D8A] uppercase tracking-widest">
-            <Anchor className="w-3.5 h-3.5" />
-            Mitsui O.S.K. Lines (MOL Ro-Ro Marine Line)
+      <div className="rounded-2xl bg-[#0B1220] p-4 sm:p-6 text-white border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-[#0F9D8A] uppercase tracking-widest">
+            <Anchor className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Mitsui O.S.K. Lines (MOL Ro-Ro Marine Line)</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-white mt-1">
+          <h1 className="text-lg sm:text-2xl font-extrabold text-white mt-1">
             Shipping Agent Consignment & Vessel Tracking
           </h1>
           <p className="text-xs text-slate-300 mt-1">
-            Ro-Ro bookings, Bill of Lading issuance, vessel stowage manifests and Mombasa port ETA tracking.
+            Role Guide: Log vessel departures, port waypoints, and upload Bill of Lading evidence for AutoBid verification.
           </p>
         </div>
 
         <button
           onClick={() => setShowUploadModal(true)}
-          className="px-4 py-2.5 bg-[#0F9D8A] hover:bg-[#0C7F6F] text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-2 shrink-0"
+          className="w-full sm:w-auto justify-center px-4 py-2.5 bg-[#0F9D8A] hover:bg-[#0C7F6F] text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-2 shrink-0"
         >
           <Upload className="w-4 h-4" />
           <span>Upload Shipping Evidence</span>
         </button>
       </div>
 
+      {/* Live Vessel Movement & Physical Custody Logging (Shipper-controlled) */}
+      <div className="rounded-2xl bg-white border border-slate-200/90 p-3.5 sm:p-6 shadow-xs">
+        <h3 className="text-xs sm:text-sm font-bold text-[#0B1220] uppercase tracking-wider mb-1">
+          Vessel Movement &amp; Port Custody Telemetry
+        </h3>
+        <p className="text-xs text-slate-500">
+          Use <strong>Log Movement</strong> below to record ocean transit waypoints, vessel departure, and Mombasa port arrival.
+        </p>
+        <LocationCustodyTracker transaction={tx} />
+      </div>
+
       {/* Section 27: Shipping Agent Payment Structure (Clean White Surface) */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 space-y-4 shadow-xs">
+      <div className="rounded-2xl bg-white border border-slate-200/90 p-3.5 sm:p-6 space-y-4 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
             <h3 className="text-sm font-bold text-[#0B1220] uppercase tracking-wider">

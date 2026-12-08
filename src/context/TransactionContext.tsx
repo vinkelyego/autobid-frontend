@@ -28,10 +28,13 @@ import {
 } from '../data/mockData';
 import {
   BackendUser,
+  UpdateProfilePayload,
   getStoredUser,
   getStoredToken,
   login as apiLogin,
   logout as apiLogout,
+  fetchProfile as apiFetchProfile,
+  updateProfile as apiUpdateProfile,
   mapBackendRoleToFrontend,
 } from '../lib/auth';
 import { apiClient } from '../lib/api';
@@ -47,6 +50,8 @@ interface TransactionContextType {
   isAuthenticated: boolean;
   loginUser: (phone: string, password: string) => Promise<boolean>;
   logoutUser: () => void;
+  refreshUserProfile: () => Promise<void>;
+  updateUserProfile: (payload: UpdateProfilePayload) => Promise<BackendUser>;
   
   // Data
   vehicles: Vehicle[];
@@ -106,6 +111,7 @@ interface TransactionContextType {
   }) => void;
   verifyEvidence: (documentId: string, approved: boolean, reason?: string) => void;
   confirmCustomerDelivery: (transactionId: string) => void;
+  adminReleaseFinalHoldback: (transactionId: string) => void;
   markNotificationAsRead: (id: string) => void;
   markAllNotificationsAsRead: () => void;
 
@@ -169,6 +175,29 @@ export const TransactionProvider: React.FC<{ children: ReactNode }> = ({ childre
     setCurrentUser(null);
     setRoleState('customer');
   };
+
+  const refreshUserProfile = async () => {
+    if (!getStoredToken()) return;
+    const fresh = await apiFetchProfile();
+    setCurrentUser(fresh);
+  };
+
+  const updateUserProfile = async (payload: UpdateProfilePayload): Promise<BackendUser> => {
+    const updated = await apiUpdateProfile(payload);
+    setCurrentUser(updated);
+    return updated;
+  };
+
+  // Sync authenticated profile from backend on initial mount
+  useEffect(() => {
+    if (getStoredToken()) {
+      apiFetchProfile()
+        .then((profile) => setCurrentUser(profile))
+        .catch(() => {
+          // Keep cached user if offline or token expired
+        });
+    }
+  }, []);
 
   // Load live vehicle catalog from NestJS API (fallback to initial data if backend starting)
   useEffect(() => {
@@ -800,6 +829,14 @@ export const TransactionProvider: React.FC<{ children: ReactNode }> = ({ childre
               : l
           );
           updatedStatus = 'VESSEL_LOADED';
+        } else if (mKey === 'delivered' || mKey === 'delivery' || mKey === 'holdback_released') {
+          // Final 5% holdback release triggered strictly by Admin after verifying delivery evidence
+          updatedMasterLedger = updatedMasterLedger.map((l) =>
+            l.stageName.includes('Stage 6') || l.stageName.includes('Delivery')
+              ? { ...l, state: 'Released' as const, releasedAt: 'Just now', releaseReference: `REL-HOLDBACK-${Date.now()}` }
+              : l
+          );
+          updatedStatus = 'TRANSACTION_COMPLETE';
         }
 
         logAudit(
@@ -841,15 +878,15 @@ export const TransactionProvider: React.FC<{ children: ReactNode }> = ({ childre
     ]);
   };
 
-  // Confirm Customer Delivery -> Releases 5% Final Holdback and Completes Transaction
+  // Confirm Customer Delivery -> Records delivery confirmation ONLY; funds stay controlled by Admin + verified evidence
   const confirmCustomerDelivery = (transactionId: string) => {
     setTransactions((prev) =>
       prev.map((tx) => {
         if (tx.id !== transactionId) return tx;
 
         const updatedMaster = tx.masterLedger.map((m) =>
-          m.stageName.includes('Stage 6')
-            ? { ...m, state: 'Released' as const, releasedAt: 'Just now', releaseReference: `REL-HOLDBACK-${Date.now()}` }
+          m.stageName.includes('Stage 6') && m.state !== 'Released'
+            ? { ...m, state: 'Milestone Verified' as const }
             : m
         );
 
@@ -861,36 +898,75 @@ export const TransactionProvider: React.FC<{ children: ReactNode }> = ({ childre
 
         return {
           ...tx,
-          status: 'TRANSACTION_COMPLETE',
+          status: 'DELIVERED',
           currentPhase: 'delivery',
           masterLedger: updatedMaster,
           milestones: updatedMilestones,
-          recentEventNotice: 'Delivery confirmed! 5% final holdback released. Transaction is 100% complete.',
+          recentEventNotice: 'Delivery confirmed by customer. Final 5% holdback is queued for AutoBid Admin release upon evidence verification.',
         };
       })
     );
 
     logAudit(
       transactionId,
-      'Vin Kelyego',
+      currentUser?.fullName || 'Customer',
       'customer',
       'DELIVERY_CONFIRMED',
-      'Customer signed off on doorstep delivery handover. 5% final holdback released. Transaction complete.'
+      'Customer confirmed physical vehicle receipt. Final payout queued for Admin authorization and verified evidence check.'
     );
 
     setNotifications((prev) => [
       {
         id: `NOTIF-${Date.now()}`,
         transactionId,
-        title: 'Delivery Confirmed! Vehicle Handover Complete',
-        message: 'Congratulations! Your vehicle has been received. 5% holdback released.',
+        title: 'Delivery Receipt Confirmed',
+        message: 'Thank you for confirming vehicle handover. AutoBid Admin will verify final delivery evidence before releasing the remaining escrow.',
         timestamp: 'Just now',
         isRead: false,
-        type: 'payment_released',
+        type: 'milestone_progress',
         deepLinkTab: 'journey',
       },
       ...prev,
     ]);
+  };
+
+  // Admin-only final holdback payout authorization (requires confirmed delivery & verified evidence)
+  const adminReleaseFinalHoldback = (transactionId: string) => {
+    if (currentUser?.role !== 'ADMIN' && role !== 'autobid_team') {
+      return;
+    }
+
+    setTransactions((prev) =>
+      prev.map((tx) => {
+        if (tx.id !== transactionId) return tx;
+        const hasVerifiedEvidence = tx.evidenceDocuments.some(
+          (d) => d.verificationStatus === 'verified' || d.verificationStatus === 'Verified'
+        );
+        if (!hasVerifiedEvidence) return tx;
+
+        const updatedMaster = tx.masterLedger.map((m) =>
+          m.stageName.includes('Stage 6') || m.stageName.includes('Delivery')
+            ? { ...m, state: 'Released' as const, releasedAt: 'Just now', releaseReference: `REL-HOLDBACK-${Date.now()}` }
+            : m
+        );
+
+        return {
+          ...tx,
+          status: 'TRANSACTION_COMPLETE',
+          currentPhase: 'delivery',
+          masterLedger: updatedMaster,
+          recentEventNotice: 'AutoBid Admin authorized final 5% holdback payout after verifying delivery & evidence.',
+        };
+      })
+    );
+
+    logAudit(
+      transactionId,
+      currentUser?.fullName || 'AutoBid Admin',
+      'autobid_team',
+      'ADMIN_FINAL_HOLDBACK_RELEASED',
+      'Admin authorized final 5% holdback payout after verifying delivery confirmation and uploaded evidence.'
+    );
   };
 
   const markNotificationAsRead = (id: string) => {
@@ -1015,6 +1091,8 @@ export const TransactionProvider: React.FC<{ children: ReactNode }> = ({ childre
         isAuthenticated,
         loginUser,
         logoutUser,
+        refreshUserProfile,
+        updateUserProfile,
         role,
         setRole,
         customerTab,
@@ -1042,6 +1120,7 @@ export const TransactionProvider: React.FC<{ children: ReactNode }> = ({ childre
         submitEvidence,
         verifyEvidence,
         confirmCustomerDelivery,
+        adminReleaseFinalHoldback,
         markNotificationAsRead,
         markAllNotificationsAsRead,
         recordLocationCustodyMovement,

@@ -33,6 +33,7 @@ export const MyAutoBidView: React.FC = () => {
     activeTransactionId,
     setActiveTransactionId,
     setCustomerTab,
+    currentUser,
   } = useTransaction();
 
   const [activeSubTab, setActiveSubTab] = useState<
@@ -286,35 +287,42 @@ Generated: ${new Date().toUTCString()}
     <div className="space-y-6">
       
       {/* Top Profile Summary Header: White Card (#FFFFFF) with Navy Authority (#0B1F33) */}
-      <div className="rounded-2xl bg-white p-6 border border-slate-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#0B1F33] flex items-center justify-center text-base font-extrabold text-white shadow-xs">
-            VK
+      <div className="rounded-2xl bg-white p-3.5 sm:p-6 border border-slate-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#0B1F33] flex items-center justify-center text-sm sm:text-base font-extrabold text-white shadow-xs shrink-0">
+            {(currentUser?.fullName || 'AB')
+              .split(' ')
+              .map((n) => n[0])
+              .slice(0, 2)
+              .join('')
+              .toUpperCase()}
           </div>
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-lg font-bold text-[#0B1F33]">Vin Kelyego</h1>
-              <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-[#16A34A]/10 text-[#16A34A] border border-[#16A34A]/30 font-mono">
-                KYC Level 2 Verified ✓
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-base sm:text-lg font-bold text-[#0B1F33] truncate">
+                {currentUser?.fullName || 'AutoBid Member'}
+              </h1>
+              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#16A34A]/10 text-[#16A34A] border border-[#16A34A]/30 font-mono">
+                {currentUser?.kycApproved ? 'KYC Verified ✓' : 'KYC Active'}
               </span>
             </div>
-            <p className="text-xs text-[#64748B] mt-0.5">
-              KRA PIN: P051892401M · Delivery Destination: Nairobi (Kilimani Hub)
+            <p className="text-xs text-[#64748B] mt-0.5 truncate">
+              {currentUser?.nationalId ? `ID: ${currentUser.nationalId}` : currentUser?.phone || 'Guest Preview'} · Hub: {currentUser?.deliveryHub || 'Nairobi (Kilimani Hub)'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-3">
           {/* Active Consignments Metric Box */}
-          <div className="p-3 bg-[#F7F9FC] rounded-xl border border-slate-200 text-xs text-right shadow-xs">
+          <div className="p-2.5 sm:p-3 bg-[#F7F9FC] rounded-xl border border-slate-200 text-xs text-left sm:text-right shadow-xs">
             <span className="text-[#64748B] block text-[10px] font-medium">Active Consignments</span>
-            <span className="text-base font-bold text-[#0B1F33] font-mono">{transactions.length} Vehicles</span>
+            <span className="text-sm sm:text-base font-bold text-[#0B1F33] font-mono">{transactions.length} Vehicles</span>
           </div>
 
           {/* Protected Escrow Metric Box: Teal #00A6A6 Active Progress */}
-          <div className="p-3 bg-[#00A6A6]/10 rounded-xl border border-[#00A6A6]/30 text-xs text-right shadow-xs">
+          <div className="p-2.5 sm:p-3 bg-[#00A6A6]/10 rounded-xl border border-[#00A6A6]/30 text-xs text-left sm:text-right shadow-xs">
             <span className="text-[#00A6A6] block text-[10px] font-bold">Protected Escrow</span>
-            <span className="text-base font-bold text-[#00A6A6] font-mono">
+            <span className="text-sm sm:text-base font-bold text-[#00A6A6] font-mono">
               KES {fundsProtected.toLocaleString()}
             </span>
           </div>

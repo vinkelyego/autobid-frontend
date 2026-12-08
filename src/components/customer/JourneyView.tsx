@@ -108,7 +108,7 @@ export const JourneyView: React.FC = () => {
       )}
 
       {/* Top Differentiator Hero Card: Section 52 Customer Journey Test */}
-      <div className="rounded-2xl bg-white p-6 sm:p-7 border border-slate-200/90 shadow-xs relative">
+      <div className="rounded-2xl bg-white p-3.5 sm:p-7 border border-slate-200/90 shadow-xs relative">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div>
             <div className="flex items-center gap-2">
@@ -376,19 +376,24 @@ export const JourneyView: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Customer Delivery Handover Signoff CTA (Section 39) */}
+                  {/* Customer Delivery Handover Signoff CTA (Records delivery status only; Admin releases funds after evidence check) */}
                   {(milestone.key === 'delivered' || milestone.key === 'delivery') && milestone.status !== 'completed' && (
-                    <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                      <span className="text-[#64748B]">Doorstep Delivery Acceptance:</span>
+                    <div className="mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                      <div>
+                        <span className="text-[#0B1F33] font-semibold block">Doorstep Delivery Acceptance:</span>
+                        <span className="text-[11px] text-[#64748B]">
+                          Confirms you received the vehicle. AutoBid Admin authorizes final escrow payout upon verified evidence.
+                        </span>
+                      </div>
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           confirmCustomerDelivery(tx.id);
                         }}
-                        className="px-3.5 py-1.5 bg-[#16A34A] hover:bg-[#15803d] text-white font-bold rounded-lg text-xs transition-colors flex items-center gap-1.5 shadow-sm"
+                        className="w-full sm:w-auto justify-center px-3.5 py-2 bg-[#16A34A] hover:bg-[#15803d] text-white font-bold rounded-lg text-xs transition-colors flex items-center gap-1.5 shadow-sm shrink-0"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Confirm Receipt & Release 5% Holdback</span>
+                        <span>Confirm Vehicle Delivery Received</span>
                       </button>
                     </div>
                   )}

@@ -18,6 +18,7 @@ export const AutoBidTeamDashboard: React.FC = () => {
     setActiveTransactionId,
     auditLogs,
     verifyEvidence,
+    adminReleaseFinalHoldback,
   } = useTransaction();
 
   const [activeTab, setActiveTab] = useState<'evidence' | 'transactions' | 'exceptions' | 'audit'>('evidence');
@@ -32,38 +33,38 @@ export const AutoBidTeamDashboard: React.FC = () => {
     <div className="space-y-6">
       
       {/* Top Banner (Deep Navy Authority) */}
-      <div className="rounded-2xl bg-[#0B1220] p-6 text-white border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-bold text-[#0F9D8A] uppercase tracking-widest">
-            <Lock className="w-3.5 h-3.5" />
-            AutoBid Central Operations & Verifier Terminal
+      <div className="rounded-2xl bg-[#0B1220] p-4 sm:p-6 text-white border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-[#0F9D8A] uppercase tracking-widest">
+            <Lock className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">AutoBid Central Operations &amp; Verifier Terminal</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-white mt-1">
-            Authoritative Evidence Verification & Escrow Release
+          <h1 className="text-lg sm:text-2xl font-extrabold text-white mt-1 leading-tight">
+            Authoritative Evidence Verification &amp; Escrow Release
           </h1>
           <p className="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
-            Rule 21 Integrity: No payment release occurs without verified document evidence. Inspect exporter, shipping line and KRA customs filings to authorize milestone releases.
+            Rule 21 Integrity: Only Admin authorizes fund releases after inspecting uploaded exporter, shipping line &amp; KRA evidence. Customers never release escrow funds directly.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-white/10 rounded-xl border border-white/20 text-xs text-right">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <div className="p-2.5 sm:p-3 bg-white/10 rounded-xl border border-white/20 text-xs text-left sm:text-right">
             <span className="text-slate-300 block text-[10px]">Pending Verifications</span>
-            <span className="text-base font-bold text-[#F59E0B] font-mono">
+            <span className="text-sm sm:text-base font-bold text-[#F59E0B] font-mono">
               {pendingEvidence.length} Action{pendingEvidence.length !== 1 ? 's' : ''}
             </span>
           </div>
-          <div className="p-3 bg-white/10 rounded-xl border border-white/20 text-xs text-right">
+          <div className="p-2.5 sm:p-3 bg-white/10 rounded-xl border border-white/20 text-xs text-left sm:text-right">
             <span className="text-slate-300 block text-[10px]">Audit Trail Entries</span>
-            <span className="text-base font-bold text-[#0F9D8A] font-mono">
+            <span className="text-sm sm:text-base font-bold text-[#0F9D8A] font-mono">
               {auditLogs.length} Events
             </span>
           </div>
         </div>
       </div>
 
-      {/* Sub Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2 text-xs">
+      {/* Sub Tabs (Horizontally scrollable on narrow mobile screens) */}
+      <div className="flex items-center gap-1.5 sm:gap-2 border-b border-slate-200 pb-2 text-xs overflow-x-auto no-scrollbar">
         {[
           { id: 'evidence', label: 'Evidence Queue', count: pendingEvidence.length, badge: pendingEvidence.length > 0 },
           { id: 'transactions', label: 'All Transactions', count: transactions.length },
@@ -123,44 +124,44 @@ export const AutoBidTeamDashboard: React.FC = () => {
               {pendingEvidence.map((doc) => (
                 <div
                   key={doc.id}
-                  className="p-5 rounded-2xl bg-white border border-[#F59E0B]/40 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="p-3.5 sm:p-5 rounded-2xl bg-white border border-[#F59E0B]/40 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
                 >
-                  <div className="flex items-start gap-3">
-                    <div className="p-2.5 rounded-xl bg-[#FEF3C7] text-[#B45309] shrink-0">
-                      <FileText className="w-5 h-5" />
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="p-2 sm:p-2.5 rounded-xl bg-[#FEF3C7] text-[#B45309] shrink-0">
+                      <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#FEF3C7] text-[#B45309]">
                           Awaiting AutoBid Verification
                         </span>
                         <span className="text-slate-300">·</span>
                         <span className="text-xs font-mono text-slate-500 font-semibold">{doc.transactionId}</span>
                       </div>
-                      <h3 className="text-sm font-bold text-[#0B1220] mt-1">{doc.documentType}</h3>
-                      <p className="text-xs text-[#374151] mt-0.5">
-                        File: <span className="font-mono text-slate-500">{doc.fileName}</span> · Uploaded by{' '}
+                      <h3 className="text-sm font-bold text-[#0B1220] mt-1 break-words">{doc.documentType}</h3>
+                      <p className="text-xs text-[#374151] mt-0.5 break-words">
+                        File: <span className="font-mono text-slate-500 break-all">{doc.fileName}</span> · Uploaded by{' '}
                         <strong className="text-[#0B1220]">{doc.uploaderName}</strong> ({doc.responsibleParty.replace('_', ' ')})
                       </p>
                       {doc.notes && (
-                        <p className="text-[11px] text-slate-500 mt-1 italic">"{doc.notes}"</p>
+                        <p className="text-[11px] text-slate-500 mt-1 italic break-words">&quot;{doc.notes}&quot;</p>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
                     <button
                       onClick={() => setSelectedDoc(doc)}
-                      className="px-3.5 py-2 bg-[#F3F7F7] hover:bg-slate-200 text-[#0B1220] text-xs font-bold rounded-xl border border-slate-200 transition-colors"
+                      className="flex-1 sm:flex-none justify-center px-3.5 py-2 bg-[#F3F7F7] hover:bg-slate-200 text-[#0B1220] text-xs font-bold rounded-xl border border-slate-200 transition-colors"
                     >
                       Inspect Document
                     </button>
                     <button
                       onClick={() => verifyEvidence(doc.id, true)}
-                      className="px-4 py-2 bg-[#16A34A] hover:bg-[#15803d] text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 shadow-xs"
+                      className="flex-1 sm:flex-none justify-center px-4 py-2 bg-[#16A34A] hover:bg-[#15803d] text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 shadow-xs"
                     >
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Verify & Release Milestone</span>
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>Verify &amp; Release Milestone</span>
                     </button>
                   </div>
                 </div>
@@ -175,19 +176,19 @@ export const AutoBidTeamDashboard: React.FC = () => {
             </h3>
             <div className="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100 text-xs shadow-xs overflow-hidden">
               {verifiedEvidence.map((doc) => (
-                <div key={doc.id} className="p-3.5 flex items-center justify-between hover:bg-slate-50/60 transition-colors">
-                  <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
-                    <div>
-                      <div className="font-bold text-[#0B1220]">{doc.documentType}</div>
-                      <div className="text-[11px] text-slate-500 font-mono">
+                <div key={doc.id} className="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/60 transition-colors">
+                  <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                    <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0 mt-0.5 sm:mt-0" />
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#0B1220] break-words">{doc.documentType}</div>
+                      <div className="text-[11px] text-slate-500 font-mono break-all">
                         {doc.transactionId} · Verified by {doc.verifierName} on {doc.verifiedAt}
                       </div>
                     </div>
                   </div>
                   <button
                     onClick={() => setSelectedDoc(doc)}
-                    className="text-[#0F9D8A] hover:underline text-xs font-semibold"
+                    className="text-[#0F9D8A] hover:underline text-xs font-semibold self-start sm:self-auto shrink-0"
                   >
                     View Record →
                   </button>
@@ -206,51 +207,59 @@ export const AutoBidTeamDashboard: React.FC = () => {
             <span className="text-xs text-slate-500 font-mono">Multi-Party Pipeline</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
             {transactions.map((t) => (
               <div
                 key={t.id}
-                className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4"
+                className="p-3.5 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4 min-w-0"
               >
-                <div className="flex items-start justify-between">
-                  <div>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
                     <span className="text-xs font-mono font-bold text-[#0F9D8A]">{t.id}</span>
-                    <h3 className="text-base font-bold text-[#0B1220] mt-0.5">
+                    <h3 className="text-sm sm:text-base font-bold text-[#0B1220] mt-0.5 break-words">
                       {t.vehicle.year} {t.vehicle.make} {t.vehicle.model}
                     </h3>
-                    <div className="text-xs text-[#374151]">
+                    <div className="text-xs text-[#374151] break-words">
                       Customer: {t.customerName} ({t.customerPhone})
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-xl bg-[#E6F5F2] border border-[#0F9D8A]/20 text-xs font-mono font-bold text-[#0F9D8A]">
+                  <span className="px-2 py-1 rounded-xl bg-[#E6F5F2] border border-[#0F9D8A]/20 text-[10px] sm:text-xs font-mono font-bold text-[#0F9D8A] shrink-0">
                     {t.status.replace(/_/g, ' ')}
                   </span>
                 </div>
 
-                <div className="p-3.5 bg-[#F3F7F7] rounded-xl border border-slate-200 text-xs space-y-1.5">
-                  <div className="flex justify-between text-[#374151]">
+                <div className="p-3 sm:p-3.5 bg-[#F3F7F7] rounded-xl border border-slate-200 text-xs space-y-1.5">
+                  <div className="flex justify-between gap-2 text-[#374151]">
                     <span>Active Responsible Party:</span>
-                    <span className="font-semibold text-[#0B1220] capitalize">{t.activeResponsibleParty.replace('_', ' ')}</span>
+                    <span className="font-semibold text-[#0B1220] capitalize text-right">{t.activeResponsibleParty.replace('_', ' ')}</span>
                   </div>
-                  <div className="flex justify-between text-[#374151]">
+                  <div className="flex justify-between gap-2 text-[#374151]">
                     <span>Total Landed Escrow:</span>
-                    <span className="font-mono font-bold text-[#0B1220]">
+                    <span className="font-mono font-bold text-[#0B1220] text-right">
                       KES {t.totalAgreedLandedCostKes.toLocaleString()}
                     </span>
                   </div>
-                  <div className="flex justify-between text-[#374151]">
+                  <div className="flex justify-between gap-2 text-[#374151]">
                     <span>Verified Documents:</span>
-                    <span className="text-[#16A34A] font-semibold">{t.evidenceDocuments.length} Verified ✓</span>
+                    <span className="text-[#16A34A] font-semibold text-right">{t.evidenceDocuments.length} Verified ✓</span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   <button
                     onClick={() => setActiveTransactionId(t.id)}
-                    className="flex-1 py-2.5 bg-[#0F9D8A] hover:bg-[#0C7F6F] text-white text-xs font-bold rounded-xl transition-colors shadow-xs"
+                    className="flex-1 py-2.5 px-3 bg-[#0F9D8A] hover:bg-[#0C7F6F] text-white text-xs font-bold rounded-xl transition-colors shadow-xs"
                   >
                     Select as Active Consignment
                   </button>
+                  {t.status === 'DELIVERED' && (
+                    <button
+                      onClick={() => adminReleaseFinalHoldback(t.id)}
+                      className="flex-1 py-2.5 px-3 bg-[#16A34A] hover:bg-[#15803d] text-white text-xs font-bold rounded-xl transition-colors shadow-xs"
+                    >
+                      Authorize Final 5% Payout
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

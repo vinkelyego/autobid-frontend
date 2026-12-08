@@ -15,10 +15,21 @@
     --color-charcoal: #374151;
   }
 
+  html,
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: var(--color-soft-grey);
     color: var(--color-navy);
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
   
   /* Tabular numbers for all financial figures and auction clocks */

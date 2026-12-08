@@ -23,23 +23,23 @@ export const ExporterDashboard: React.FC = () => {
     <div className="space-y-6">
       
       {/* Top Banner (Deep Navy Authority) */}
-      <div className="rounded-2xl bg-[#0B1220] p-6 text-white border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-bold text-[#0F9D8A] uppercase tracking-widest">
-            <Building className="w-3.5 h-3.5" />
-            Yamato Auto Export Logistics Ltd (Nagoya / Yokohama Desk)
+      <div className="rounded-2xl bg-[#0B1220] p-4 sm:p-6 text-white border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-[#0F9D8A] uppercase tracking-widest">
+            <Building className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Yamato Auto Export Logistics Ltd (Nagoya / Yokohama Desk)</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-white mt-1">
+          <h1 className="text-lg sm:text-2xl font-extrabold text-white mt-1">
             Japanese Exporter Operational Workspace
           </h1>
           <p className="text-xs text-slate-300 mt-1">
-            Vehicle intake, Japanese Ministry deregistration certificates, JEVIC pre-shipment radiation inspection.
+            Role Guide: Upload deregistration certificates and JEVIC inspection evidence so AutoBid Admin can verify and release export milestone payouts.
           </p>
         </div>
 
         <button
           onClick={() => setShowUploadModal(true)}
-          className="px-4 py-2.5 bg-[#0F9D8A] hover:bg-[#0C7F6F] text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-2 shrink-0"
+          className="w-full sm:w-auto justify-center px-4 py-2.5 bg-[#0F9D8A] hover:bg-[#0C7F6F] text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-2 shrink-0"
         >
           <Upload className="w-4 h-4" />
           <span>Upload Export Evidence</span>
@@ -47,7 +47,7 @@ export const ExporterDashboard: React.FC = () => {
       </div>
 
       {/* Assigned Vehicles (Section 23 - Clean White Surface) */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 space-y-4 shadow-xs">
+      <div className="rounded-2xl bg-white border border-slate-200/90 p-3.5 sm:p-6 space-y-4 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <h2 className="text-base font-bold text-[#0B1220]">Assigned Export Vehicles</h2>
           <span className="text-xs font-mono text-[#0F9D8A] font-semibold">Escrow Milestone Trigger: 35% Master Release</span>
