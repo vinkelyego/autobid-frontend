@@ -30,7 +30,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     if (stage !== 'splash') return;
     const timer = window.setTimeout(() => {
       setStage('welcome');
-    }, 2200);
+    }, 1900);
     return () => window.clearTimeout(timer);
   }, [stage]);
 
@@ -46,17 +46,24 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           <motion.div
             key="splash"
             initial={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.35 } }}
-            className="min-h-screen w-full flex flex-col items-center justify-center px-6 py-12 select-none"
+            exit={{ opacity: 0, transition: { duration: 0.25, ease: 'easeOut' } }}
+            className="fixed inset-0 z-[85] bg-[#0B1F33] flex flex-col items-center justify-center px-6 py-12 overflow-hidden select-none"
           >
-            {/* Existing AutoBid Monogram animating from small & distant to full size */}
+            {/* Twitter/X-style AutoBid logo: small distant entry -> crisp beat -> anticipation dip -> screen-filling flash */}
             <motion.div
-              initial={{ scale: 0.18, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
-              className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-900 border border-slate-700/80 flex items-center justify-center p-3.5 shadow-2xl shadow-[#1677FF]/20"
+              initial={{ scale: 0.25, opacity: 0 }}
+              animate={{
+                scale: [0.25, 1, 1, 0.84, 28],
+                opacity: [0, 1, 1, 1, 0],
+              }}
+              transition={{
+                duration: 1.85,
+                times: [0, 0.28, 0.55, 0.68, 1],
+                ease: ['easeOut', 'linear', 'easeInOut', 'easeIn'],
+              }}
+              className="w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center will-change-transform"
             >
-              <svg viewBox="0 0 100 100" fill="none" className="w-full h-full">
+              <svg viewBox="0 0 100 100" fill="none" className="w-full h-full drop-shadow-[0_0_24px_rgba(22,119,255,0.35)]">
                 {/* Structural 'A' Pillars (White on dark) */}
                 <path d="M48 6 L28 42 L38 42 L48 24 L58 42 L68 42 Z" fill="#ffffff" />
                 <path d="M16 68 L10 88 L26 88 L34 70 Z" fill="#ffffff" />
@@ -67,12 +74,20 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               </svg>
             </motion.div>
 
-            {/* Wordmark appearing right after logo settles */}
+            {/* Wordmark appears once logo settles, then fades cleanly before screen-fill zoom */}
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.85, duration: 0.55, ease: 'easeOut' }}
-              className="mt-5 text-center space-y-2"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{
+                opacity: [0, 1, 1, 0],
+                y: [10, 0, 0, -6],
+              }}
+              transition={{
+                duration: 1.45,
+                delay: 0.25,
+                times: [0, 0.22, 0.68, 1],
+                ease: 'easeOut',
+              }}
+              className="mt-4 text-center space-y-1.5"
             >
               <div className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
                 Auto<span className="text-[#1677FF]">Bid</span>
