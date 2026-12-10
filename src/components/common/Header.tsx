@@ -80,8 +80,8 @@ export const Header: React.FC = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#0B1F33] border-b border-[#1E293B] px-2.5 sm:px-6 lg:px-8 py-2.5 text-white shadow-md font-sans">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
+      <header className="sticky top-0 z-40 bg-[#0B1F33] border-b border-[#1E293B] pt-safe pl-safe pr-safe text-white shadow-md font-sans">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
           
           {/* Zone 1: AutoBid Brand Logo Lockup */}
           <div className="flex items-center gap-2">

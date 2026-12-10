@@ -40,15 +40,15 @@ export const BottomNav: React.FC = () => {
   ];
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0B1F33] border-t border-slate-800 pb-safe">
-      <nav className="flex items-center justify-around px-2 py-1.5 max-w-md mx-auto">
+    <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0B1F33] border-t border-slate-800 pb-safe pl-safe pr-safe shadow-[0_-4px_16px_rgba(11,31,51,0.25)]">
+      <nav className="flex items-center justify-between px-1.5 py-1.5 max-w-md mx-auto gap-0.5">
         {items.map((item) => {
           const isActive = customerTab === item.id;
           return (
             <button
               key={item.id}
               onClick={() => setCustomerTab(item.id)}
-              className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-lg transition-colors relative min-w-[56px] ${
+              className={`flex-1 min-w-0 flex flex-col items-center justify-center py-1 px-1 rounded-lg transition-colors relative ${
                 isActive ? 'text-[#1677FF]' : 'text-[#64748B] hover:text-slate-200'
               }`}
             >
