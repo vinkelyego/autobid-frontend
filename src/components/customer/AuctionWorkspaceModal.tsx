@@ -3,6 +3,9 @@ import { Vehicle } from '../../types';
 import { useTransaction } from '../../context/TransactionContext';
 import { KRACalculatorModal } from '../common/KRACalculatorModal';
 import { BiddingAccessPaymentModal } from './BiddingAccessPaymentModal';
+import { Transaction2faModal } from '../common/Transaction2faModal';
+import { placeLiveBid } from '../../lib/transactions';
+import { getStoredToken } from '../../lib/auth';
 import {
   X,
   Heart,
@@ -79,6 +82,7 @@ export const AuctionWorkspaceModal: React.FC<AuctionWorkspaceModalProps> = ({
   );
   const [isAutoProxy, setIsAutoProxy] = useState<boolean>(false);
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
+  const [showBid2faModal, setShowBid2faModal] = useState<boolean>(false);
   const [showCalculator, setShowCalculator] = useState<boolean>(false);
   const [showPaymentModal, setShowPaymentModal] = useState<boolean>(false);
   const [isSubmittingBid, setIsSubmittingBid] = useState<boolean>(false);
@@ -104,10 +108,16 @@ export const AuctionWorkspaceModal: React.FC<AuctionWorkspaceModalProps> = ({
     setBidAmountJpy((prev) => prev + increment);
   };
 
-  const handleConfirmBid = () => {
+  const handleConfirmBid = async (twoFactorToken?: string) => {
     setIsSubmittingBid(true);
-    // Simulate slight authoritative floor confirmation latency (400ms)
-    setTimeout(() => {
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    try {
+      if (getStoredToken() && twoFactorToken && uuidPattern.test(vehicle.auctionEventId)) {
+        await placeLiveBid(
+          { auctionId: vehicle.auctionEventId, amount: bidAmountJpy },
+          twoFactorToken,
+        );
+      }
       const result = placeBid(vehicle.id, bidAmountJpy, isAutoProxy ? maxBidJpy : undefined);
       setIsSubmittingBid(false);
       setBidFeedback(result);
@@ -115,7 +125,14 @@ export const AuctionWorkspaceModal: React.FC<AuctionWorkspaceModalProps> = ({
       setTimeout(() => {
         setBidFeedback(null);
       }, 5000);
-    }, 400);
+    } catch (err: any) {
+      setIsSubmittingBid(false);
+      setBidFeedback({
+        success: false,
+        message: err?.response?.data?.message || err?.message || 'Bid submission failed.',
+      });
+      setShowConfirmModal(false);
+    }
   };
 
   return (
@@ -819,7 +836,7 @@ export const AuctionWorkspaceModal: React.FC<AuctionWorkspaceModalProps> = ({
                 Cancel
               </button>
               <button
-                onClick={handleConfirmBid}
+                onClick={() => setShowBid2faModal(true)}
                 disabled={isSubmittingBid}
                 className="px-5 py-2.5 bg-[#00A6A6] hover:bg-[#008f8f] text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
               >
@@ -852,6 +869,21 @@ export const AuctionWorkspaceModal: React.FC<AuctionWorkspaceModalProps> = ({
           initialYear={vehicle.year}
         />
       )}
+
+      {/* 2FA Gate for Bid Submission */}
+      <Transaction2faModal
+        isOpen={showBid2faModal}
+        action="PLACE_BID"
+        title="Verify Official Bid"
+        summary={`Authorize floor bid for ${vehicle.make} ${vehicle.model} (Lot #${vehicle.lotNumber}).`}
+        amountLabel={`¥${bidAmountJpy.toLocaleString()} (≈ KES ${Math.round(bidAmountJpy * 0.88).toLocaleString()})`}
+        amountKes={Math.round(bidAmountJpy * 0.88)}
+        onClose={() => setShowBid2faModal(false)}
+        onVerified={(token) => {
+          setShowBid2faModal(false);
+          handleConfirmBid(token);
+        }}
+      />
     </>
   );
 };

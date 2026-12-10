@@ -14,6 +14,8 @@ export interface BackendUser {
   kycApproved: boolean;
   kycStatus?: KycVerificationStatus;
   kycRejectionReason?: string;
+  onboardingAcknowledged?: boolean;
+  onboardingAcknowledgedAt?: string;
   role: 'CUSTOMER' | 'EXPORTER' | 'SHIPPING_PARTNER' | 'CLEARING_AGENT' | 'ADMIN' | 'USER';
   createdAt?: string;
 }
@@ -69,6 +71,50 @@ export interface LoginResponse {
 
 export const TOKEN_STORAGE_KEY = 'autobid_token';
 export const USER_STORAGE_KEY = 'autobid_user';
+export const ONBOARDING_ACK_STORAGE_KEY = 'autobid_onboarding_acknowledged';
+export const ONBOARDING_MODE_STORAGE_KEY = 'autobid_onboarding_mode';
+
+export function getLocalOnboardingAcknowledged(): boolean {
+  return localStorage.getItem(ONBOARDING_ACK_STORAGE_KEY) === 'true';
+}
+
+export function setLocalOnboardingAcknowledged(
+  acknowledged: boolean,
+  mode: 'guest' | 'account' = 'guest',
+): void {
+  if (acknowledged) {
+    localStorage.setItem(ONBOARDING_ACK_STORAGE_KEY, 'true');
+    localStorage.setItem(ONBOARDING_MODE_STORAGE_KEY, mode);
+  } else {
+    localStorage.removeItem(ONBOARDING_ACK_STORAGE_KEY);
+    localStorage.removeItem(ONBOARDING_MODE_STORAGE_KEY);
+  }
+}
+
+export interface RegisterUserPayload {
+  fullName: string;
+  phone: string;
+  password: string;
+  onboardingAcknowledged?: boolean;
+}
+
+export async function registerUserAccount(payload: RegisterUserPayload): Promise<BackendUser> {
+  const response = await apiClient.post<BackendUser>('/users/register', payload);
+  return response.data;
+}
+
+export async function syncOnboardingAcknowledgement(
+  acknowledged: boolean,
+): Promise<BackendUser | null> {
+  if (!getStoredToken()) return null;
+  const response = await apiClient.patch<BackendUser>('/users/onboarding', {
+    acknowledged,
+  });
+  if (response.data) {
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(response.data));
+  }
+  return response.data;
+}
 
 /**
  * Maps backend uppercase role string to frontend Role type
@@ -289,4 +335,93 @@ export async function fetchKycDocumentObjectUrl(docId: string): Promise<string> 
     responseType: 'blob',
   });
   return URL.createObjectURL(response.data);
+}
+
+export interface Transaction2faChallenge {
+  challengeId: string;
+  action: string;
+  destination: string;
+  expiresInSeconds: number;
+  deliveryMode: 'SMS' | 'SANDBOX_PREVIEW' | 'LOCAL_SESSION';
+  devOtpPreview?: string;
+}
+
+export interface Transaction2faVerification {
+  verified: boolean;
+  twoFactorToken: string;
+  action: string;
+  expiresInSeconds: number;
+}
+
+const localOtpChallenges = new Map<
+  string,
+  { code: string; action: string; expiresAt: number; attempts: number }
+>();
+
+export async function requestTransaction2fa(params: {
+  action: string;
+  summary?: string;
+  amountKes?: number;
+}): Promise<Transaction2faChallenge> {
+  const token = getStoredToken();
+  if (token) {
+    const response = await apiClient.post<Transaction2faChallenge>('/auth/2fa/request', params);
+    return response.data;
+  }
+
+  // Fallback for local demo sessions without a backend JWT
+  const challengeId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  localOtpChallenges.set(challengeId, {
+    code,
+    action: params.action,
+    expiresAt: Date.now() + 5 * 60 * 1000,
+    attempts: 0,
+  });
+
+  const user = getStoredUser();
+  const phone = user?.phone || '+2547****000';
+  return {
+    challengeId,
+    action: params.action,
+    destination: phone,
+    expiresInSeconds: 300,
+    deliveryMode: 'LOCAL_SESSION',
+    devOtpPreview: code,
+  };
+}
+
+export async function verifyTransaction2fa(params: {
+  challengeId: string;
+  code: string;
+}): Promise<Transaction2faVerification> {
+  if (!params.challengeId.startsWith('local-') && getStoredToken()) {
+    const response = await apiClient.post<Transaction2faVerification>('/auth/2fa/verify', params);
+    return response.data;
+  }
+
+  const entry = localOtpChallenges.get(params.challengeId);
+  if (!entry || Date.now() > entry.expiresAt) {
+    localOtpChallenges.delete(params.challengeId);
+    throw new Error('2FA verification code expired. Please request a new code.');
+  }
+
+  if (entry.attempts >= 5) {
+    localOtpChallenges.delete(params.challengeId);
+    throw new Error('Maximum 2FA attempts exceeded. Please request a new code.');
+  }
+
+  if (params.code.trim() !== entry.code) {
+    entry.attempts += 1;
+    const remaining = 5 - entry.attempts;
+    throw new Error(`Incorrect 2FA code (${remaining} attempts remaining).`);
+  }
+
+  localOtpChallenges.delete(params.challengeId);
+  return {
+    verified: true,
+    twoFactorToken: `local-2fa-${Date.now()}`,
+    action: entry.action,
+    expiresInSeconds: 300,
+  };
 }

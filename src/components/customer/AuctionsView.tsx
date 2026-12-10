@@ -38,7 +38,7 @@ export const AuctionsView: React.FC = () => {
       
       {/* Subnav Tabs: White Card Surface (#FFFFFF) */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-        <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl border border-slate-200 text-xs shadow-xs">
+        <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl border border-slate-200 text-xs shadow-xs overflow-x-auto no-scrollbar max-w-full">
           {[
             { id: 'live', label: 'Live Auctions', count: liveVehicles.length, pulse: true },
             { id: 'upcoming', label: 'Upcoming Lots', count: upcomingVehicles.length },
@@ -113,7 +113,7 @@ export const AuctionsView: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
             {liveVehicles.map((vehicle) => {
               const customerBid = bids.find(
                 (b) => b.vehicleId === vehicle.id && b.bidderRole === 'customer'
@@ -125,10 +125,10 @@ export const AuctionsView: React.FC = () => {
               return (
                 <div
                   key={vehicle.id}
-                  className="rounded-2xl bg-white border border-[#1677FF]/30 shadow-xs overflow-hidden flex flex-col sm:flex-row hover:shadow-md transition-shadow"
+                  className="rounded-xl sm:rounded-2xl bg-white border border-[#1677FF]/30 shadow-xs overflow-hidden flex flex-col hover:shadow-md transition-shadow min-w-0"
                 >
                   {/* Photo with Electric Blue timer retained inside at top left */}
-                  <div className="sm:w-1/2 relative bg-slate-100 aspect-[4/3] sm:aspect-auto">
+                  <div className="relative bg-slate-100 aspect-[4/3] overflow-hidden">
                     <img
                       src={vehicle.imageUrl}
                       alt={vehicle.model}
@@ -136,96 +136,83 @@ export const AuctionsView: React.FC = () => {
                     />
                     
                     {/* Retained inside the vehicle at top left: Electric Blue #1677FF */}
-                    <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1677FF] text-white text-xs font-mono font-extrabold shadow-md border border-white/25">
-                      <Clock className="w-3.5 h-3.5 text-white animate-pulse" />
+                    <div className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 z-10 flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-lg bg-[#1677FF] text-white text-[10px] sm:text-xs font-mono font-extrabold shadow-md border border-white/25">
+                      <Clock className="w-3 h-3 text-white animate-pulse" />
                       <span>{formattedCountdown}</span>
                     </div>
 
                     {/* Live indicator on top right */}
-                    <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/95 text-[#D97706] border border-[#F59E0B]/60 text-xs font-mono font-bold shadow-xs">
-                      <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
-                      <span>● LIVE</span>
+                    <div className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 z-10 flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md bg-white/95 text-[#D97706] border border-[#F59E0B]/60 text-[9px] sm:text-[11px] font-mono font-bold shadow-xs">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] animate-pulse" />
+                      <span>LIVE</span>
                     </div>
 
-                    <div className="absolute bottom-3 left-3 right-3 text-[11px] text-white bg-[#0B1F33]/85 backdrop-blur px-2.5 py-1.5 rounded-lg flex items-center justify-between">
+                    <div className="absolute bottom-1.5 left-1.5 right-1.5 text-[9px] sm:text-[10px] text-white bg-[#0B1F33]/85 backdrop-blur px-2 py-1 rounded-md sm:rounded-lg flex items-center justify-between gap-1">
                       <span className="truncate">{vehicle.auctionHouse}</span>
-                      <span className="font-mono text-[#00A6A6] font-semibold">Grade {vehicle.conditionScore}</span>
+                      <span className="font-mono text-[#00A6A6] font-semibold shrink-0">{vehicle.conditionScore}</span>
                     </div>
                   </div>
 
                   {/* Display Panel */}
-                  <div className="sm:w-1/2 p-5 flex flex-col justify-between space-y-4">
-                    <div>
-                      <div className="flex items-center justify-between text-xs text-[#64748B]">
+                  <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between space-y-2.5 sm:space-y-3 min-w-0">
+                    <div className="min-w-0">
+                      <div className="flex items-center justify-between gap-1 text-[10px] text-[#64748B] truncate">
                         <span className="font-mono font-semibold">Lot #{vehicle.lotNumber}</span>
-                        <span className="font-mono">{vehicle.year} · {vehicle.mileageKm.toLocaleString()} km</span>
+                        <span className="font-mono truncate">{vehicle.year}</span>
                       </div>
-                      <h3 className="text-base font-bold text-[#0B1F33] mt-0.5">
+                      <h3 className="text-xs sm:text-sm font-bold text-[#0B1F33] mt-0.5 truncate">
                         {vehicle.make} {vehicle.model}
                       </h3>
-                      <p className="text-[11px] text-[#64748B] mt-0.5">
-                        {vehicle.engineCc}cc {vehicle.fuelType} · {vehicle.exteriorColor}
+                      <p className="text-[10px] text-[#64748B] mt-0.5 truncate">
+                        {vehicle.mileageKm.toLocaleString()} km · {vehicle.fuelType}
                       </p>
 
                       {/* Lot Bidding Access Status Pill */}
-                      <div className="mt-2">
+                      <div className="mt-1.5">
                         {isAccessActive ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold border border-emerald-300">
-                            <Unlock className="w-3 h-3 text-emerald-700" />
-                            <span>Bidding Access Activated</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] sm:text-[10px] font-bold border border-emerald-300">
+                            <Unlock className="w-2.5 h-2.5 text-emerald-700 shrink-0" />
+                            <span className="truncate">Access Active</span>
                           </span>
                         ) : isPaymentPending ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold border border-amber-300">
-                            <Clock className="w-3 h-3 animate-spin text-amber-700" />
-                            <span>Payment Processing</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] sm:text-[10px] font-bold border border-amber-300">
+                            <Clock className="w-2.5 h-2.5 animate-spin text-amber-700 shrink-0" />
+                            <span className="truncate">Processing</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold border border-slate-200">
-                            <Lock className="w-3 h-3 text-amber-500" />
-                            <span>Bidding Locked · Fee KES {vehicle.biddingAccessFeeKes.toLocaleString()}</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[9px] sm:text-[10px] font-semibold border border-slate-200 max-w-full">
+                            <Lock className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+                            <span className="truncate">Fee KES {vehicle.biddingAccessFeeKes.toLocaleString()}</span>
                           </span>
                         )}
                       </div>
                     </div>
 
                     {/* Section 9 Metrics Box: Off-white #F7F9FC */}
-                    <div className="bg-[#F7F9FC] p-3.5 rounded-xl border border-slate-200 space-y-2 text-xs">
-                      <div className="flex justify-between items-baseline">
-                        <span className="text-[#64748B] uppercase text-[10px] font-bold">Current Bid:</span>
-                        <span className="text-base font-extrabold text-[#0B1F33] font-mono tabular-nums">
+                    <div className="bg-[#F7F9FC] p-2 sm:p-3 rounded-lg sm:rounded-xl border border-slate-200 space-y-1 text-[10px] sm:text-xs">
+                      <div className="flex justify-between items-baseline gap-1">
+                        <span className="text-[#64748B] uppercase text-[9px] font-bold">Bid:</span>
+                        <span className="text-xs sm:text-sm font-extrabold text-[#0B1F33] font-mono tabular-nums">
                           ¥{vehicle.currentBidJpy.toLocaleString()}
                         </span>
                       </div>
 
-                      <div className="flex justify-between items-baseline">
-                        <span className="text-[#64748B] uppercase text-[10px] font-bold">Your Bid:</span>
-                        <span className="font-bold text-[#00A6A6] font-mono tabular-nums">
-                          {customerBid ? `¥${customerBid.amountJpy.toLocaleString()} (${customerBid.status.toUpperCase()})` : 'No bid yet'}
-                        </span>
-                      </div>
-
-                      {/* Retained just below your bid in Electric Blue #1677FF */}
-                      <div className="flex justify-between items-baseline pt-1.5 border-t border-slate-200">
-                        <span className="text-[#1677FF] uppercase text-[10px] font-bold flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-[#1677FF]" />
-                          Time Left:
-                        </span>
-                        <span className="font-extrabold text-[#1677FF] font-mono text-sm">
-                          {formattedCountdown}
+                      <div className="flex justify-between items-baseline gap-1">
+                        <span className="text-[#64748B] uppercase text-[9px] font-bold">Yours:</span>
+                        <span className="font-bold text-[#00A6A6] font-mono tabular-nums truncate">
+                          {customerBid ? `¥${customerBid.amountJpy.toLocaleString()}` : 'None'}
                         </span>
                       </div>
                     </div>
 
                     {/* Primary Action Button: Electric Blue #1677FF */}
-                    <div className="space-y-2">
-                      <button
-                        onClick={() => openVehicleDetail(vehicle.id)}
-                        className="w-full py-2.5 px-4 bg-[#1677FF] hover:bg-[#1677FF]/90 text-white font-bold text-xs rounded-xl transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer ring-2 ring-[#1677FF]/30"
-                      >
-                        <Gavel className="w-4 h-4" />
-                        <span>OPEN LIVE BID WORKSPACE</span>
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => openVehicleDetail(vehicle.id)}
+                      className="w-full py-2 px-2.5 bg-[#1677FF] hover:bg-[#1677FF]/90 text-white font-bold text-[10px] sm:text-xs rounded-lg sm:rounded-xl transition-all shadow-xs flex items-center justify-center gap-1 cursor-pointer ring-1 ring-[#1677FF]/30"
+                    >
+                      <Gavel className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">OPEN LIVE BID</span>
+                    </button>
                   </div>
                 </div>
               );
@@ -246,61 +233,63 @@ export const AuctionsView: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
             {upcomingVehicles.map((vehicle) => (
               <div
                 key={vehicle.id}
-                className="rounded-2xl bg-white border border-slate-200/90 shadow-xs p-4 flex gap-4 items-center hover:border-[#1677FF]/40 transition-colors"
+                className="rounded-xl sm:rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden flex flex-col hover:border-[#1677FF]/40 transition-colors min-w-0"
               >
-                <div className="w-32 h-24 rounded-xl bg-slate-100 overflow-hidden shrink-0">
+                <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
                   <img
                     src={vehicle.imageUrl}
                     alt={vehicle.model}
                     className="w-full h-full object-cover"
                   />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-[11px] text-[#00A6A6] font-bold">
-                    {vehicle.auctionHouse} · {vehicle.auctionDate}
+                  <div className="absolute bottom-1.5 left-1.5 right-1.5 text-[9px] sm:text-[10px] text-white bg-[#0B1F33]/85 backdrop-blur px-2 py-0.5 rounded-md flex items-center justify-between gap-1">
+                    <span className="truncate">{vehicle.auctionHouse}</span>
+                    <span className="font-mono text-[#00A6A6] font-semibold shrink-0">{vehicle.conditionScore}</span>
                   </div>
-                  <h3 className="text-sm font-bold text-[#0B1F33] truncate mt-0.5">
-                    {vehicle.year} {vehicle.make} {vehicle.model}
-                  </h3>
-                  <div className="flex items-center gap-3 text-xs text-[#64748B] mt-1">
-                    <span>Lot: #{vehicle.lotNumber}</span>
-                    <span>·</span>
-                    <span>Starting: <strong className="font-mono text-[#0B1F33]">¥{vehicle.startingBidJpy.toLocaleString()}</strong></span>
-                    <span>·</span>
-                    <span className="font-medium">Grade {vehicle.conditionScore}</span>
+                </div>
+                <div className="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between space-y-2 min-w-0">
+                  <div className="min-w-0">
+                    <div className="text-[10px] text-[#00A6A6] font-bold truncate">
+                      {vehicle.auctionDate}
+                    </div>
+                    <h3 className="text-xs sm:text-sm font-bold text-[#0B1F33] truncate mt-0.5">
+                      {vehicle.year} {vehicle.make} {vehicle.model}
+                    </h3>
+                    <div className="text-[10px] sm:text-xs text-[#64748B] mt-0.5 truncate">
+                      Lot #{vehicle.lotNumber} · <strong className="font-mono text-[#0B1F33]">¥{vehicle.startingBidJpy.toLocaleString()}</strong>
+                    </div>
                   </div>
 
                   {/* Lot Access Pill */}
-                  <div className="mt-2 flex items-center justify-between">
+                  <div className="pt-2 border-t border-slate-100 space-y-2">
                     {(() => {
                       const access = getBiddingAccess(vehicle.id);
                       const isAccessActive = access?.accessStatus === 'ACTIVE' && access?.paymentStatus === 'COMPLETED';
                       if (isAccessActive) {
                         return (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                            <Unlock className="w-3 h-3" />
+                          <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                            <Unlock className="w-2.5 h-2.5 shrink-0" />
                             <span>Access Active</span>
                           </span>
                         );
                       }
                       return (
-                        <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                          <Lock className="w-3 h-3 text-amber-500" />
-                          <span>Fee: KES {vehicle.biddingAccessFeeKes.toLocaleString()}</span>
+                        <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 max-w-full">
+                          <Lock className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+                          <span className="truncate">Fee KES {vehicle.biddingAccessFeeKes.toLocaleString()}</span>
                         </span>
                       );
                     })()}
 
                     <button
                       onClick={() => openVehicleDetail(vehicle.id)}
-                      className="text-xs font-bold text-[#1677FF] hover:text-[#0B1F33] flex items-center gap-1 cursor-pointer"
+                      className="w-full py-2 px-2.5 bg-[#1677FF]/10 hover:bg-[#1677FF] text-[#1677FF] hover:text-white text-[10px] sm:text-xs font-bold rounded-lg flex items-center justify-center gap-1 cursor-pointer transition-colors"
                     >
-                      <span>Free Inspection &amp; Bid</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <span className="truncate">Inspect &amp; Bid</span>
+                      <ArrowRight className="w-3 h-3 shrink-0" />
                     </button>
                   </div>
                 </div>
@@ -379,51 +368,41 @@ export const AuctionsView: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
             {wonVehicles.map((vehicle) => (
               <div
                 key={vehicle.id}
-                className="rounded-2xl bg-white border border-[#16A34A]/30 p-5 space-y-3.5 shadow-xs"
+                className="rounded-xl sm:rounded-2xl bg-white border border-[#16A34A]/30 overflow-hidden flex flex-col justify-between shadow-xs min-w-0"
               >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="p-1 rounded-full bg-[#16A34A]/10 text-[#16A34A]">
-                      <CheckCircle2 className="w-4 h-4" />
-                    </span>
-                    <span className="text-xs font-bold text-[#16A34A] uppercase tracking-wider">
-                      Auction Won & Committed ✓
-                    </span>
-                  </div>
-                  <span className="font-mono text-xs text-[#64748B] font-semibold">{vehicle.chassisVin}</span>
-                </div>
-
-                <div className="flex items-center gap-4">
+                <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
                   <img
                     src={vehicle.imageUrl}
                     alt={vehicle.model}
-                    className="w-20 h-16 rounded-xl object-cover bg-slate-100 shrink-0"
+                    className="w-full h-full object-cover"
                   />
-                  <div>
-                    <h3 className="text-sm font-bold text-[#0B1F33]">
-                      {vehicle.year} {vehicle.make} {vehicle.model}
-                    </h3>
-                    <div className="text-xs text-[#64748B] mt-0.5">
-                      Winning Hammer: <strong className="text-[#0B1F33] font-mono">¥{vehicle.currentBidJpy.toLocaleString()}</strong>
-                    </div>
+                  <div className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/95 text-[#16A34A] border border-[#16A34A]/40 text-[9px] sm:text-[10px] font-bold">
+                    <CheckCircle2 className="w-3 h-3" />
+                    <span>WON ✓</span>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="text-[#00A6A6] font-semibold flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#00A6A6]" />
-                    Next: Shipping & Export Tracking
-                  </span>
+                <div className="p-2.5 sm:p-3.5 space-y-2 flex-1 flex flex-col justify-between min-w-0">
+                  <div className="min-w-0">
+                    <h3 className="text-xs sm:text-sm font-bold text-[#0B1F33] truncate">
+                      {vehicle.year} {vehicle.make} {vehicle.model}
+                    </h3>
+                    <div className="text-[10px] font-mono text-[#64748B] truncate">{vehicle.chassisVin}</div>
+                    <div className="text-[10px] sm:text-xs text-[#64748B] mt-1">
+                      Hammer: <strong className="text-[#0B1F33] font-mono">¥{vehicle.currentBidJpy.toLocaleString()}</strong>
+                    </div>
+                  </div>
+
                   <button
                     onClick={() => openVehicleDetail(vehicle.id)}
-                    className="text-[#1677FF] hover:underline font-bold flex items-center gap-1 cursor-pointer"
+                    className="w-full py-2 px-2.5 bg-[#16A34A]/10 hover:bg-[#16A34A] text-[#16A34A] hover:text-white text-[10px] sm:text-xs font-bold rounded-lg flex items-center justify-center gap-1 cursor-pointer transition-colors"
                   >
-                    <span>View Workspace</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <span className="truncate">View Workspace</span>
+                    <ArrowRight className="w-3 h-3 shrink-0" />
                   </button>
                 </div>
               </div>

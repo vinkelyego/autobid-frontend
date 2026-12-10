@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Vehicle } from '../../types';
 import { useTransaction } from '../../context/TransactionContext';
+import { Transaction2faModal } from '../common/Transaction2faModal';
+import { initiateLiveMpesaStk } from '../../lib/transactions';
+import { getStoredToken } from '../../lib/auth';
 import {
   X,
   ShieldCheck,
@@ -35,16 +38,35 @@ export const BiddingAccessPaymentModal: React.FC<BiddingAccessPaymentModalProps>
   const [paymentStage, setPaymentStage] = useState<'input' | 'processing' | 'confirmed' | 'failed'>('input');
   const [transactionRef, setTransactionRef] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [show2faModal, setShow2faModal] = useState(false);
 
   const feeAmount = vehicle.biddingAccessFeeKes || 2500;
 
-  const handleInitiatePayment = async (e: React.FormEvent) => {
+  const handleInitiatePayment = (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage(null);
+    setShow2faModal(true);
+  };
+
+  const executePayment = async (twoFactorToken: string) => {
+    setShow2faModal(false);
     setIsProcessing(true);
     setPaymentStage('processing');
     setErrorMessage(null);
 
     try {
+      if (paymentMethod === 'mpesa' && getStoredToken()) {
+        await initiateLiveMpesaStk(
+          {
+            phoneNumber: phoneNumber.replace(/\D/g, ''),
+            amount: feeAmount,
+            category: 'BIDDING_FEE',
+            description: `Bidding Access Lot #${vehicle.lotNumber} (${vehicle.make} ${vehicle.model})`,
+          },
+          twoFactorToken,
+        );
+      }
+
       const res = await initiateBiddingAccessPayment(
         vehicle.id,
         paymentMethod,
@@ -319,6 +341,17 @@ export const BiddingAccessPaymentModal: React.FC<BiddingAccessPaymentModalProps>
         </div>
 
       </div>
+
+      <Transaction2faModal
+        isOpen={show2faModal}
+        action="BIDDING_ACCESS_PAYMENT"
+        title="Verify Bidding Access Payment"
+        summary={`Authorize ${paymentMethod === 'mpesa' ? 'M-Pesa STK' : 'Card'} payment for Lot #${vehicle.lotNumber} (${vehicle.make} ${vehicle.model}).`}
+        amountLabel={`KES ${feeAmount.toLocaleString()}`}
+        amountKes={feeAmount}
+        onClose={() => setShow2faModal(false)}
+        onVerified={(token) => executePayment(token)}
+      />
     </div>
   );
 };

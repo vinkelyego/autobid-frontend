@@ -14,6 +14,8 @@ import { ShippingAgentDashboard } from './components/roles/ShippingAgentDashboar
 import { ClearingAgentDashboard } from './components/roles/ClearingAgentDashboard';
 import { AutoBidTeamDashboard } from './components/roles/AutoBidTeamDashboard';
 import { PrivacyPolicyView } from './components/common/PrivacyPolicyView';
+import { OnboardingFlow } from './components/common/OnboardingFlow';
+import { LoginModal } from './components/common/LoginModal';
 import { ShieldAlert, Lock, ArrowLeft, Shield } from 'lucide-react';
 
 const AccessDeniedView: React.FC<{ requiredRole: string; onReturn: () => void }> = ({
@@ -49,7 +51,21 @@ const AccessDeniedView: React.FC<{ requiredRole: string; onReturn: () => void }>
 };
 
 const MainLayout: React.FC = () => {
-  const { role, customerTab, selectedVehicleId, closeVehicleDetail, currentUser, setRole } = useTransaction();
+  const {
+    role,
+    customerTab,
+    selectedVehicleId,
+    closeVehicleDetail,
+    currentUser,
+    setRole,
+    showOnboarding,
+    completeGuestOnboarding,
+    completeAccountOnboarding,
+  } = useTransaction();
+  const [onboardingAuthModal, setOnboardingAuthModal] = React.useState<{
+    open: boolean;
+    mode: 'login' | 'register';
+  }>({ open: false, mode: 'login' });
   const [showPrivacy, setShowPrivacy] = React.useState<boolean>(() => {
     return window.location.search.includes('view=privacy') || window.location.pathname.includes('privacy');
   });
@@ -165,6 +181,23 @@ const MainLayout: React.FC = () => {
           </div>
         </div>
       </footer>
+
+      {showOnboarding && (
+        <OnboardingFlow
+          onContinueAsGuest={completeGuestOnboarding}
+          onOpenAuthModal={(mode) => setOnboardingAuthModal({ open: true, mode })}
+        />
+      )}
+
+      <LoginModal
+        isOpen={onboardingAuthModal.open}
+        initialMode={onboardingAuthModal.mode}
+        onClose={() => setOnboardingAuthModal((prev) => ({ ...prev, open: false }))}
+        onAuthSuccess={() => {
+          completeAccountOnboarding();
+          setOnboardingAuthModal((prev) => ({ ...prev, open: false }));
+        }}
+      />
     </div>
   );
 };

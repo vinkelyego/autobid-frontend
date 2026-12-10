@@ -1,20 +1,44 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTransaction } from '../../context/TransactionContext';
-import { Shield, Lock, Phone, UserCheck, AlertCircle, Loader2, X, CheckCircle2 } from 'lucide-react';
+import { Shield, Lock, Phone, UserCheck, UserPlus, User, AlertCircle, Loader2, X, CheckCircle2 } from 'lucide-react';
 
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialMode?: 'login' | 'register';
+  onAuthSuccess?: () => void;
 }
 
-export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
-  const { loginUser } = useTransaction();
+export const LoginModal: React.FC<LoginModalProps> = ({
+  isOpen,
+  onClose,
+  initialMode = 'login',
+  onAuthSuccess,
+}) => {
+  const { loginUser, registerUser } = useTransaction();
 
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+  const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('254700000001');
   const [password, setPassword] = useState('Password123!');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setMode(initialMode);
+      setError(null);
+      setSuccess(null);
+      if (initialMode === 'register') {
+        setPhone('');
+        setPassword('');
+      } else {
+        setPhone('254700000001');
+        setPassword('Password123!');
+      }
+    }
+  }, [isOpen, initialMode]);
 
   if (!isOpen) return null;
 
@@ -40,14 +64,28 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
     setSuccess(null);
 
     try {
-      const ok = await loginUser(phone, password);
-      if (ok) {
-        setSuccess('Authentication successful! Loading role console...');
-        setTimeout(() => {
-          onClose();
-        }, 800);
+      if (mode === 'register') {
+        const ok = await registerUser({ fullName: fullName.trim(), phone: phone.trim(), password });
+        if (ok) {
+          setSuccess('Account created & signed in! Loading AutoBid...');
+          setTimeout(() => {
+            onAuthSuccess?.();
+            onClose();
+          }, 700);
+        } else {
+          setError('Account creation failed. Please try again.');
+        }
       } else {
-        setError('Login failed. Please check your credentials.');
+        const ok = await loginUser(phone, password);
+        if (ok) {
+          setSuccess('Authentication successful! Loading role console...');
+          setTimeout(() => {
+            onAuthSuccess?.();
+            onClose();
+          }, 800);
+        } else {
+          setError('Login failed. Please check your credentials.');
+        }
       }
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'Connection to AutoBid backend failed.';
@@ -58,8 +96,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs font-sans">
-      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs font-sans">
+      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] overflow-y-auto">
         
         {/* Header */}
         <div className="bg-[#0B1F33] text-white p-6 pb-5 relative">
@@ -75,15 +113,52 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">Sign In to AutoBid</h2>
-              <p className="text-xs text-slate-400">Authenticated RBAC Console Gateway</p>
+              <h2 className="text-lg font-bold text-white">
+                {mode === 'register' ? 'Create AutoBid Account' : 'Sign In to AutoBid'}
+              </h2>
+              <p className="text-xs text-slate-400">
+                {mode === 'register' ? 'Customer Bidding & Escrow Registration' : 'Authenticated RBAC Console Gateway'}
+              </p>
             </div>
           </div>
         </div>
 
         {/* Content Body */}
         <div className="p-6 space-y-5">
-          {/* Quick Demo Credentials */}
+          {/* Mode Toggle */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setError(null);
+                setSuccess(null);
+              }}
+              className={`py-2 rounded-lg transition-all cursor-pointer ${
+                mode === 'login' ? 'bg-white text-[#0B1F33] shadow-xs' : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('register');
+                setError(null);
+                setSuccess(null);
+                if (phone === '254700000001') setPhone('');
+                if (password === 'Password123!') setPassword('');
+              }}
+              className={`py-2 rounded-lg transition-all cursor-pointer ${
+                mode === 'register' ? 'bg-white text-[#0B1F33] shadow-xs' : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Create Account
+            </button>
+          </div>
+
+          {/* Quick Demo Credentials (Sign In mode only) */}
+          {mode === 'login' && (
           <div>
             <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center justify-between">
               <span>Quick Login Demo Accounts</span>
@@ -107,6 +182,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
               ))}
             </div>
           </div>
+          )}
 
           {error && (
             <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center gap-2">
@@ -124,6 +200,25 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === 'register' && (
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Full Name
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="e.g. Jane Wanjiku"
+                    className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1677FF] focus:bg-white transition-all"
+                  />
+                </div>
+              </div>
+            )}
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                 Phone Number
@@ -166,7 +261,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Verifying Session...</span>
+                  <span>{mode === 'register' ? 'Creating Account...' : 'Verifying Session...'}</span>
+                </>
+              ) : mode === 'register' ? (
+                <>
+                  <UserPlus className="w-4 h-4" />
+                  <span>Create Account &amp; Sign In</span>
                 </>
               ) : (
                 <>

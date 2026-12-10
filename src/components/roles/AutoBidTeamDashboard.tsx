@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTransaction } from '../../context/TransactionContext';
 import { DocumentViewerModal } from '../common/DocumentViewerModal';
+import { Transaction2faModal } from '../common/Transaction2faModal';
 import { EvidenceDocument } from '../../types';
 import {
   KycQueueItem,
@@ -38,6 +39,11 @@ export const AutoBidTeamDashboard: React.FC = () => {
   const [kycError, setKycError] = useState<string | null>(null);
   const [kycPreviewUrl, setKycPreviewUrl] = useState<{ url: string; title: string } | null>(null);
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
+  const [pending2faAction, setPending2faAction] = useState<
+    | { type: 'VERIFY_MILESTONE'; docId: string; summary: string }
+    | { type: 'FINAL_PAYOUT'; txId: string; summary: string; amountKes?: number }
+    | null
+  >(null);
 
   const loadKycQueue = () => {
     setKycLoading(true);
@@ -207,7 +213,13 @@ export const AutoBidTeamDashboard: React.FC = () => {
                       Inspect Document
                     </button>
                     <button
-                      onClick={() => verifyEvidence(doc.id, true)}
+                      onClick={() =>
+                        setPending2faAction({
+                          type: 'VERIFY_MILESTONE',
+                          docId: doc.id,
+                          summary: `Authorize milestone release for ${doc.documentType} (${doc.transactionId}).`,
+                        })
+                      }
                       className="flex-1 sm:flex-none justify-center px-4 py-2 bg-[#16A34A] hover:bg-[#15803d] text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 shadow-xs"
                     >
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -435,7 +447,14 @@ export const AutoBidTeamDashboard: React.FC = () => {
                   </button>
                   {t.status === 'DELIVERED' && (
                     <button
-                      onClick={() => adminReleaseFinalHoldback(t.id)}
+                      onClick={() =>
+                        setPending2faAction({
+                          type: 'FINAL_PAYOUT',
+                          txId: t.id,
+                          summary: `Authorize final 5% holdback payout for ${t.vehicle.year} ${t.vehicle.make} ${t.vehicle.model} (${t.id}).`,
+                          amountKes: Math.round(t.totalAgreedLandedCostKes * 0.05),
+                        })
+                      }
                       className="flex-1 py-2.5 px-3 bg-[#16A34A] hover:bg-[#15803d] text-white text-xs font-bold rounded-xl transition-colors shadow-xs"
                     >
                       Authorize Final 5% Payout
@@ -570,6 +589,34 @@ export const AutoBidTeamDashboard: React.FC = () => {
         </div>
       )}
 
+      <Transaction2faModal
+        isOpen={Boolean(pending2faAction)}
+        action={pending2faAction?.type || 'ADMIN_DISBURSEMENT'}
+        title={
+          pending2faAction?.type === 'FINAL_PAYOUT'
+            ? 'Authorize Final 5% Payout'
+            : 'Verify & Release Milestone'
+        }
+        summary={pending2faAction?.summary || ''}
+        amountLabel={
+          pending2faAction?.type === 'FINAL_PAYOUT' && pending2faAction.amountKes
+            ? `KES ${pending2faAction.amountKes.toLocaleString()}`
+            : undefined
+        }
+        amountKes={
+          pending2faAction?.type === 'FINAL_PAYOUT' ? pending2faAction.amountKes : undefined
+        }
+        onClose={() => setPending2faAction(null)}
+        onVerified={() => {
+          if (!pending2faAction) return;
+          if (pending2faAction.type === 'VERIFY_MILESTONE') {
+            verifyEvidence(pending2faAction.docId, true);
+          } else {
+            adminReleaseFinalHoldback(pending2faAction.txId);
+          }
+          setPending2faAction(null);
+        }}
+      />
     </div>
   );
 };

@@ -32,6 +32,7 @@ export const AccountView: React.FC = () => {
     updateUserProfile,
     refreshUserProfile,
     submitUserKyc,
+    resetOnboarding,
   } = useTransaction();
 
   const [fullName, setFullName] = useState(currentUser?.fullName || '');
@@ -582,6 +583,25 @@ export const AccountView: React.FC = () => {
           </button>
         </div>
       </form>
+
+      {/* Onboarding Orientation Reset (Explicit User Reset Only) */}
+      <div className="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+        <div>
+          <h4 className="text-xs sm:text-sm font-bold text-[#0B1F33]">Welcome Onboarding &amp; Splash</h4>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {currentUser?.onboardingAcknowledged
+              ? 'Orientation acknowledged and saved to your account.'
+              : 'Reset to replay the AutoBid splash animation and welcome walkthrough.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => resetOnboarding()}
+          className="px-4 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-[#0B1F33] text-xs font-bold transition-colors cursor-pointer shrink-0"
+        >
+          Reset Onboarding
+        </button>
+      </div>
 
       {/* Account Deletion & Right to Erasure (Google Play & Kenya DPA 2019 Section 40) */}
       <div className="rounded-2xl bg-white border border-red-200/90 p-3.5 sm:p-6 space-y-4 shadow-xs">

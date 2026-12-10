@@ -33,8 +33,12 @@ import {
   KycDocumentMeta,
   getStoredUser,
   getStoredToken,
+  getLocalOnboardingAcknowledged,
+  setLocalOnboardingAcknowledged,
   login as apiLogin,
   logout as apiLogout,
+  registerUserAccount as apiRegister,
+  syncOnboardingAcknowledgement,
   fetchProfile as apiFetchProfile,
   updateProfile as apiUpdateProfile,
   submitKycPacket as apiSubmitKycPacket,
@@ -52,7 +56,12 @@ interface TransactionContextType {
   currentUser: BackendUser | null;
   isAuthenticated: boolean;
   loginUser: (phone: string, password: string) => Promise<boolean>;
+  registerUser: (payload: { fullName: string; phone: string; password: string }) => Promise<boolean>;
   logoutUser: () => void;
+  showOnboarding: boolean;
+  completeGuestOnboarding: () => void;
+  completeAccountOnboarding: () => Promise<void>;
+  resetOnboarding: () => Promise<void>;
   refreshUserProfile: () => Promise<void>;
   updateUserProfile: (payload: UpdateProfilePayload) => Promise<BackendUser>;
   submitUserKyc: (payload: SubmitKycPayload) => Promise<{ user: BackendUser; documents: KycDocumentMeta[] }>;
@@ -160,18 +169,78 @@ export const TransactionProvider: React.FC<{ children: ReactNode }> = ({ childre
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(INITIAL_AUDIT_LOGS);
   const [liveCountdownSeconds, setLiveCountdownSeconds] = useState<number>(164); // 2m 44s
   const [biddingAccesses, setBiddingAccesses] = useState<AuctionBiddingAccess[]>([]);
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
+    const token = getStoredToken();
+    const stored = getStoredUser();
+    if (token && stored?.onboardingAcknowledged) return false;
+    return !getLocalOnboardingAcknowledged();
+  });
 
   const isAuthenticated = !!currentUser && !!getStoredToken();
 
   const loginUser = async (phone: string, password: string): Promise<boolean> => {
     const result = await apiLogin(phone, password);
     if (result && result.user) {
-      setCurrentUser(result.user);
-      const mappedRole = mapBackendRoleToFrontend(result.user.role);
+      let userRecord = result.user;
+      if (userRecord.onboardingAcknowledged) {
+        setLocalOnboardingAcknowledged(true, 'account');
+        setShowOnboarding(false);
+      } else if (getLocalOnboardingAcknowledged()) {
+        // Associate guest onboarding acknowledgement with newly authenticated account
+        const synced = await syncOnboardingAcknowledgement(true).catch(() => null);
+        if (synced) userRecord = synced;
+        setLocalOnboardingAcknowledged(true, 'account');
+        setShowOnboarding(false);
+      }
+      setCurrentUser(userRecord);
+      const mappedRole = mapBackendRoleToFrontend(userRecord.role);
       setRoleState(mappedRole);
       return true;
     }
     return false;
+  };
+
+  const registerUser = async (payload: {
+    fullName: string;
+    phone: string;
+    password: string;
+  }): Promise<boolean> => {
+    const acknowledged = getLocalOnboardingAcknowledged();
+    await apiRegister({
+      ...payload,
+      onboardingAcknowledged: acknowledged,
+    });
+    return loginUser(payload.phone, payload.password);
+  };
+
+  const completeGuestOnboarding = () => {
+    setLocalOnboardingAcknowledged(true, 'guest');
+    setRoleState('customer');
+    setCustomerTabState('explore');
+    setShowOnboarding(false);
+  };
+
+  const completeAccountOnboarding = async () => {
+    setLocalOnboardingAcknowledged(true, 'account');
+    if (getStoredToken()) {
+      const synced = await syncOnboardingAcknowledgement(true).catch(() => null);
+      if (synced) {
+        setCurrentUser(synced);
+      }
+    }
+    setCustomerTabState('explore');
+    setShowOnboarding(false);
+  };
+
+  const resetOnboarding = async () => {
+    setLocalOnboardingAcknowledged(false);
+    if (getStoredToken()) {
+      const synced = await syncOnboardingAcknowledgement(false).catch(() => null);
+      if (synced) {
+        setCurrentUser(synced);
+      }
+    }
+    setShowOnboarding(true);
   };
 
   const logoutUser = () => {
@@ -206,7 +275,21 @@ export const TransactionProvider: React.FC<{ children: ReactNode }> = ({ childre
   useEffect(() => {
     if (getStoredToken()) {
       apiFetchProfile()
-        .then((profile) => setCurrentUser(profile))
+        .then(async (profile) => {
+          if (profile.onboardingAcknowledged) {
+            setLocalOnboardingAcknowledged(true, 'account');
+            setShowOnboarding(false);
+            setCurrentUser(profile);
+          } else if (getLocalOnboardingAcknowledged()) {
+            const synced = await syncOnboardingAcknowledgement(true).catch(() => null);
+            setLocalOnboardingAcknowledged(true, 'account');
+            setShowOnboarding(false);
+            setCurrentUser(synced ?? profile);
+          } else {
+            setCurrentUser(profile);
+            setShowOnboarding(true);
+          }
+        })
         .catch(() => {
           // Keep cached user if offline or token expired
         });
@@ -1104,7 +1187,12 @@ export const TransactionProvider: React.FC<{ children: ReactNode }> = ({ childre
         currentUser,
         isAuthenticated,
         loginUser,
+        registerUser,
         logoutUser,
+        showOnboarding,
+        completeGuestOnboarding,
+        completeAccountOnboarding,
+        resetOnboarding,
         refreshUserProfile,
         updateUserProfile,
         submitUserKyc,

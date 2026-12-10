@@ -35,6 +35,7 @@ export const Header: React.FC = () => {
     currentUser,
     isAuthenticated,
     logoutUser,
+    resetOnboarding,
   } = useTransaction();
 
   const [showRoleMenu, setShowRoleMenu] = useState(false);
@@ -486,6 +487,19 @@ export const Header: React.FC = () => {
               </button>
             </div>
             <HowItWorksGuide compact onDismiss={() => setShowHelpModal(false)} />
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+              <span className="text-slate-500">Want to view the welcome splash &amp; orientation again?</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowHelpModal(false);
+                  resetOnboarding();
+                }}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-[#0B1F33] font-semibold transition-colors cursor-pointer shrink-0"
+              >
+                Reset &amp; Replay Onboarding
+              </button>
+            </div>
           </div>
         </div>
       )}
